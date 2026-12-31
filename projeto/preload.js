@@ -20,7 +20,11 @@ contextBridge.exposeInMainWorld('poeApp', {
   overlayGet: () => ipcRenderer.invoke('overlay-get'),
   onOvCt: (cb) => ipcRenderer.on('ov-ct', (_e, v) => cb(v)),
   appVersion: () => ipcRenderer.sendSync('app-version'),
-  installUpdate: () => ipcRenderer.invoke('install-update'),
+  installUpdate: (silencioso) => ipcRenderer.invoke('install-update', !!silencioso),
+  tokenStatus: () => ipcRenderer.invoke('token-status'),
+  tokenSet: (t) => ipcRenderer.invoke('token-set', t),
+  tokenClear: () => ipcRenderer.invoke('token-clear'),
+  reportSend: (r) => ipcRenderer.invoke('report-send', r),
   saveFilter: (nome, texto) => ipcRenderer.invoke('save-filter', nome, texto),
   onInstProg: (cb) => { ipcRenderer.removeAllListeners('inst-prog'); ipcRenderer.on('inst-prog', (_e, d) => cb(d)); }
 });

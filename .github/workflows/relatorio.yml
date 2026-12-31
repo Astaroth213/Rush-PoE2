@@ -1,0 +1,72 @@
+name: Aplicar relatório do Rush
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: relatorio
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    # Trava 1: só relatórios abertos pela conta dona do repositório (os de outras pessoas são ignorados)
+    if: github.event.issue.title == 'Relatório Rush PoE 2' && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Aplicar o relatório na rota (trava 2: só nível, nome e código de áreas que já existem)
+        id: ap
+        env:
+          CORPO: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$CORPO" > /tmp/pedido.txt
+          node ferramentas/aplicar_relatorio.js /tmp/pedido.txt | tee /tmp/saida.txt
+          if grep -q '^MUDOU=sim' /tmp/saida.txt; then echo "mudou=sim" >> "$GITHUB_OUTPUT"; else echo "mudou=nao" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Nova versão da página, verificar (trava 3) e publicar
+        if: steps.ap.outputs.mudou == 'sim'
+        env:
+          NUM: ${{ github.event.issue.number }}
+        run: |
+          V=$(node -p "require('./versao.json').version")
+          N=$(node -p "const v='$V'.split('.').map(Number);v[2]++;v.join('.')")
+          sed -i "s/<meta name=\"rush-version\" content=\"$V\">/<meta name=\"rush-version\" content=\"$N\">/" Rush_PoE2.src.html
+          node -e "const f='versao.json',d=require('./'+f);d.version='$N';d.data=new Date().toISOString().slice(0,10);d.notas=['Rota corrigida pelo relatório do seu jogo (pedido #'+process.env.NUM+')'].concat((d.notas||[]).slice(0,3));require('fs').writeFileSync(f,JSON.stringify(d,null,2))"
+          node ferramentas/montar.js
+          node testes/verificar.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados Rush_PoE2.src.html Rush_PoE2.html projeto/Rush_PoE2.html versao.json
+          git commit -m "Rota corrigida pelo relatório #$NUM ($N)"
+          git push origin HEAD:main
+          git push origin HEAD:refs/heads/liberado --force
+
+      - name: Responder e fechar o pedido
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          ESTADO: ${{ job.status }}
+        run: |
+          R=$(cat resumo_relatorio.txt 2>/dev/null || echo "")
+          if [ "$ESTADO" = "success" ]; then
+            printf 'Recebido. %s\n\nO programa baixa a correção sozinho na próxima vez que abrir.\n' "$R" > /tmp/c.txt
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file /tmp/c.txt
+            gh issue close "$NUM" --repo "$GITHUB_REPOSITORY"
+          else
+            printf 'Não consegui aplicar este relatório automaticamente. %s\n' "$R" > /tmp/c.txt
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body-file /tmp/c.txt
+          fi

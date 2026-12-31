@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, ipcMain, net, dialog, globalShortcut } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, net, dialog, globalShortcut, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -39,6 +39,8 @@ const RE_AREA = /\] : (?:You have entered|Você entrou em|Você entrou na|Você 
 const RE_LEVEL = /\] : (.+?) \(([^)]+)\) (?:is now level|.*?n[ií]vel|.*?niveau|.*?Stufe|.*?nivel) (\d+)/i;
 const RE_SCENE = /\[SCENE\] Set Source \[(.+?)\]/;
 const RE_PONTOS = /\] : You have received (\d+|an?) (.+?) Skill Points?\./;
+const RE_HORA = /^(\d{4})\/(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/;
+const horaDe = (l) => { const m = l.match(RE_HORA); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : Date.now(); };
 const RE_GEN = /Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?/;
 
 let logPath = '', pos = 0, resto = '', timer = null;
@@ -55,7 +57,7 @@ function lerTrecho(p, inicio, fim) {
 
 function processarLinha(l) {
   let m;
-  if ((m = l.match(RE_GEN))) enviar('log', { type: 'gen', level: +m[1], id: m[2], seed: m[3] ? +m[3] : null });
+  if ((m = l.match(RE_GEN))) enviar('log', { type: 'gen', level: +m[1], id: m[2], seed: m[3] ? +m[3] : null, t: horaDe(l) });
   else if ((m = l.match(RE_AREA))) enviar('log', { type: 'area', name: m[1] });
   else if ((m = l.match(RE_SCENE))) { if (!/^\((null|unknown)\)$/i.test(m[1])) enviar('log', { type: 'area', name: m[1] }); }
   else if ((m = l.match(RE_PONTOS))) enviar('log', { type: 'pontos', qtd: /^\d+$/.test(m[1]) ? +m[1] : 1, tipo: m[2] });
@@ -195,6 +197,43 @@ ipcMain.handle('reset-page', () => { try { fs.unlinkSync(PAGE_FILE()); } catch {
 
 
 /* ---------- Filtro de itens: grava na pasta do jogo (Documentos\My Games\Path of Exile 2) ---------- */
+
+/* ===== Envio seguro do relatório =====
+   A chave (token do GitHub com permissão só de abrir Issues no Rush-PoE2) fica guardada só neste PC,
+   criptografada pelo Windows (safeStorage). A página nunca recebe a chave de volta: só sabe se ela existe.
+   O envio vai sempre para o mesmo lugar: issues do Astaroth213/Rush-PoE2. */
+const TOKEN_FILE = () => path.join(app.getPath('userData'), 'chave-relatorio.bin');
+function lerToken() {
+  try { const b = fs.readFileSync(TOKEN_FILE()); return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(b) : null; } catch { return null; }
+}
+ipcMain.handle('token-status', () => ({ ok: !!lerToken() }));
+ipcMain.handle('token-set', (_e, t) => {
+  t = String(t || '').trim();
+  if (!/^(github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,})$/.test(t)) return { ok: false, erro: 'Isso não parece uma chave do GitHub (começa com github_pat_).' };
+  if (!safeStorage.isEncryptionAvailable()) return { ok: false, erro: 'O Windows não liberou a criptografia para guardar a chave.' };
+  fs.writeFileSync(TOKEN_FILE(), safeStorage.encryptString(t));
+  return { ok: true };
+});
+ipcMain.handle('token-clear', () => { try { fs.unlinkSync(TOKEN_FILE()); } catch {} return { ok: true }; });
+ipcMain.handle('report-send', async (_e, rel) => {
+  const t = lerToken();
+  if (!t) return { ok: false, erro: 'sem chave' };
+  const json = JSON.stringify(rel || {});
+  if (json.length > 60000) return { ok: false, erro: 'relatório grande demais' };
+  const corpo = 'Relatório automático do Rush PoE 2. O GitHub aplica sozinho.\n\n```json\n' + json + '\n```';
+  try {
+    const r = await net.fetch('https://api.github.com/repos/Astaroth213/Rush-PoE2/issues', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', 'User-Agent': 'Rush-PoE2/' + app.getVersion() },
+      body: JSON.stringify({ title: 'Relatório Rush PoE 2', body: corpo, labels: ['relatorio'] })
+    });
+    if (r.status === 401 || r.status === 403) return { ok: false, erro: 'A chave não foi aceita pelo GitHub (pode ter vencido ou estar sem a permissão Issues).' };
+    if (!r.ok) return { ok: false, erro: 'GitHub respondeu ' + r.status };
+    const d = await r.json();
+    return { ok: true, numero: d.number, url: d.html_url };
+  } catch (e) { return { ok: false, erro: 'Sem internet agora.' }; }
+});
+
 ipcMain.handle('save-filter', async (_e, nome, texto) => {
   try {
     if (!/^[A-Za-z0-9 _-]{1,40}$/.test(String(nome))) throw new Error('nome inválido');
@@ -210,7 +249,7 @@ ipcMain.handle('save-filter', async (_e, nome, texto) => {
 /* ---------- Instalar a versão nova do programa ---------- */
 const INST_URL = 'https://github.com/Astaroth213/Rush-PoE2/releases/latest/download/Rush-PoE-2-Instalador.exe';
 ipcMain.on('app-version', (e) => { e.returnValue = app.getVersion(); });
-ipcMain.handle('install-update', async (e) => {
+ipcMain.handle('install-update', async (e, silencioso) => {
   try {
     const os = require('os');
     const r = await net.fetch(INST_URL, { cache: 'no-store' });
@@ -230,7 +269,8 @@ ipcMain.handle('install-update', async (e) => {
     await new Promise((ok, falha) => out.end((err) => (err ? falha(err) : ok())));
     if (got < 10 * 1024 * 1024 || (total && got !== total)) throw new Error('download incompleto');
     const { spawn } = require('child_process');
-    spawn(destino, [], { detached: true, stdio: 'ignore' }).unref();
+    // silencioso: instala sem perguntar nada e abre o programa de novo no fim
+    spawn(destino, silencioso ? ['/S', '--force-run'] : [], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => app.quit(), 800);
     return { ok: true };
   } catch (err) {
