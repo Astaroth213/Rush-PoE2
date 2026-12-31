@@ -246,6 +246,22 @@ ipcMain.handle('save-filter', async (_e, nome, texto) => {
   } catch (err) { return { ok: false, erro: String(err.message || err) }; }
 });
 
+/* ---------- Gravar um arquivo .build na pasta do Planejador de Build do jogo ---------- */
+ipcMain.handle('save-build', async (_e, nome, texto) => {
+  try {
+    nome = String(nome || '').replace(/[^A-Za-z0-9 _.-]/g, '').trim().slice(0, 80);
+    if (!nome) throw new Error('nome inválido');
+    if (typeof texto !== 'string' || texto.length > 4 * 1024 * 1024) throw new Error('arquivo inválido');
+    const j = JSON.parse(texto);
+    if (!j || typeof j !== 'object' || (!Array.isArray(j.passives) && !Array.isArray(j.skills))) throw new Error('não é um .build');
+    const pasta = path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2', 'BuildPlanner');
+    fs.mkdirSync(pasta, { recursive: true });
+    const arq = path.join(pasta, nome + '.build');
+    fs.writeFileSync(arq, texto, 'utf8');
+    return { ok: true, path: arq };
+  } catch (err) { return { ok: false, erro: String(err.message || err) }; }
+});
+
 /* ---------- Instalar a versão nova do programa ---------- */
 const INST_URL = 'https://github.com/Astaroth213/Rush-PoE2/releases/latest/download/Rush-PoE-2-Instalador.exe';
 ipcMain.on('app-version', (e) => { e.returnValue = app.getVersion(); });

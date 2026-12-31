@@ -1,7 +1,7 @@
 {
   "name": "rush-poe2",
   "productName": "Rush PoE 2",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Rush PoE 2 - assistente de campanha do Path of Exile 2, criado por Astaroth213",
   "main": "main.js",
   "scripts": {

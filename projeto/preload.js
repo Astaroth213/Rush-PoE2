@@ -26,5 +26,6 @@ contextBridge.exposeInMainWorld('poeApp', {
   tokenClear: () => ipcRenderer.invoke('token-clear'),
   reportSend: (r) => ipcRenderer.invoke('report-send', r),
   saveFilter: (nome, texto) => ipcRenderer.invoke('save-filter', nome, texto),
+  saveBuild: (nome, texto) => ipcRenderer.invoke('save-build', nome, texto),
   onInstProg: (cb) => { ipcRenderer.removeAllListeners('inst-prog'); ipcRenderer.on('inst-prog', (_e, d) => cb(d)); }
 });
