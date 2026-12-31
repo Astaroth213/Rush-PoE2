@@ -1,11 +1,10 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "data": "2026-12-30",
   "notas": [
-    "Nova aba Filtro: filtro do NeverSink para PoE 2 (já na 1.0) com as regras da sua campanha por cima",
-    "Destaca gemas brutas, Orbes de Joalheiro, bases de arma e armaduras do seu tipo, botas e anéis/amuletos raros",
-    "Sugere armas e tipo de armadura pela build importada do Path of Building",
-    "Grava sozinho na pasta do jogo e regrava quando você muda a build ou as opções"
+    "Confirmação automática das áreas pelo Client.txt: código, nível e nome em português gravados pelo jogo",
+    "A rota se corrige sozinha neste PC (nível e nome oficial) e marca ✓ confirmada em cada área",
+    "Em Configurar: quantas áreas já foram confirmadas e botão para copiar o relatório e mandar para correção geral"
   ],
   "exe_minimo": "0.1.0"
 }

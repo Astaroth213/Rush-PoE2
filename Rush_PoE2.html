@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.2.0">
+<meta name="rush-version" content="0.3.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -113,7 +113,64 @@ function textoAviso() {
 if (!S.perfis[S.perfil]) S.perfis[S.perfil] = novoPerfil();
 const P = () => S.perfis[S.perfil];
 const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} };
-window.addEventListener("storage", (e) => { if (e.key === CH) { try { S = JSON.parse(e.newValue); render(); } catch (x) {} } });
+
+/* ---------- Confirmação automática pelo log ----------
+   A cada área o jogo grava no Client.txt o código interno, o nível ("Generating level N area ID")
+   e logo depois o nome no idioma do jogo ("[SCENE] Set Source [Nome]"). O programa junta os dois
+   e confirma (ou corrige) a área da rota sozinho. Fica guardado neste PC, para todos os personagens. */
+if (!S.log2) S.log2 = { obs: {}, novas: {} };
+const IGNORAR_ID = /^(Hideout|Map|Conquerors_|Abyss_|Sanctum_|Breach|Delirium|Ritual|Expedition|Ultimatum|Trial|KalguuranTown|G_Endgame)/i;
+let ultGen = null;
+function aplicarObs(id, o) {
+  const k = String(id).toLowerCase();
+  let ar = POR_ID[k];
+  if (!ar && o.nome) { ar = POR_NOME[sa(o.nome)]; if (ar && ar.id && ar.id.toLowerCase() !== k && !(ar.ids_extra || []).some((x) => x.toLowerCase() === k)) ar = null; }
+  if (!ar && o.nome && POR_NOME[sa(o.nome)] && !POR_NOME[sa(o.nome)].id) ar = POR_NOME[sa(o.nome)];
+  if (!ar) return null;
+  if (!POR_ID[k]) POR_ID[k] = ar;                       // aprendeu o código da área
+  if (!ar.id) { ar.idLog = id; }
+  ar.confirmado = true;
+  const principal = (ar.id || ar.idLog || "").toLowerCase() === k;
+  if (principal && o.nivel && ar.nivel !== o.nivel) { if (ar.nivelLivro == null) ar.nivelLivro = ar.nivel; ar.nivel = o.nivel; }
+  if (ar.nivelLivro === ar.nivel) delete ar.nivelLivro;
+  // nome oficial em português: só quando o jogo está em português
+  if (o.nome && idiomaJogo() === "pt" && sa(o.nome) !== sa(ar.en) && sa(o.nome) !== sa(ar.pt || "")) { if (ar.pt) ar.ptLivro = ar.pt; ar.pt = o.nome; }
+  if (o.nome && !POR_NOME[sa(o.nome)]) POR_NOME[sa(o.nome)] = ar;
+  return ar;
+}
+function idiomaJogo() {
+  let en = 0, pt = 0;
+  Object.entries(S.log2.obs).forEach(([id, o]) => { const ar = POR_ID[String(id).toLowerCase()]; if (!ar || !o.nome) return; if (sa(o.nome) === sa(ar.en)) en++; else pt++; });
+  return pt > en ? "pt" : "en";
+}
+Object.entries(S.log2.obs).forEach(([id, o]) => aplicarObs(id, o));
+function observarGen(d) { ultGen = { id: d.id, nivel: d.level, t: Date.now() }; registrarObs(d.id, { nivel: d.level }); }
+function observarNome(nome) {
+  if (!ultGen || Date.now() - ultGen.t > 15000 || !nome) return;
+  registrarObs(ultGen.id, { nivel: ultGen.nivel, nome });
+  ultGen = null;
+}
+function registrarObs(id, o) {
+  if (!id || /_town$/i.test(id) && !POR_ID[String(id).toLowerCase()]) { /* cidades: só guarda */ }
+  const atual = S.log2.obs[id] || {};
+  const novo = { nivel: o.nivel || atual.nivel, nome: o.nome || atual.nome, visto: Date.now() };
+  S.log2.obs[id] = novo;
+  const ar = aplicarObs(id, novo);
+  if (!ar && /^G\d/i.test(id) && !IGNORAR_ID.test(id) && !/_town$/i.test(id)) S.log2.novas[id] = novo; else delete S.log2.novas[id];
+  salvar();
+  return ar;
+}
+function relatorioLog() {
+  const conf = AREAS.filter((a) => a.confirmado), corr = AREAS.filter((a) => a.confirmado && (a.nivelLivro || a.ptLivro || a.idLog));
+  return {
+    versao: document.querySelector('meta[name="rush-version"]').content,
+    confirmadas: conf.length, total: AREAS.length,
+    corrigidas: corr.map((a) => ({ ato: a.ato, en: a.en, id: a.id || a.idLog, nivel: a.nivel, nivel_antes: a.nivelLivro, pt: a.pt, pt_antes: a.ptLivro })),
+    nao_conhecidas: S.log2.novas,
+    faltam: AREAS.filter((a) => !a.confirmado).map((a) => a.ato + ": " + a.en)
+  };
+}
+window.addEventListener("storage", (e) => { if (e.key === CH) { try { S = JSON.parse(e.newValue); if (S.log2) Object.entries(S.log2.obs).forEach(([id, o]) => aplicarObs(id, o)); render(); } catch (x) {} } });
 
 /* ---------- Recompensas: totais ---------- */
 const num = (t) => { const m = String(t || "").match(/[+]?(\d+)/); return m ? +m[1] : 0; };
@@ -159,8 +216,8 @@ if (APP && APP.onLog) APP.onLog((d) => {
   if (!d) return;
   if (d.type === "status") { S.log = d; render(); return; }
   if (d.type === "init") { if (d.char) trocarPerfil(d.char, true); if (d.level) P().nivel = d.level; if (d.aid) tratarId(d.aid); salvar(); render(); return; }
-  if (d.type === "gen") { tratarId(d.id); return; }
-  if (d.type === "area") { const ar = POR_NOME[sa(d.name)]; if (ar && !ar.id) entrouEm(ar, "nome"); else if (POR_NOME["cid:" + sa(d.name)]) entrouCidade(POR_NOME["cid:" + sa(d.name)]); return; }
+  if (d.type === "gen") { observarGen(d); tratarId(d.id); return; }
+  if (d.type === "area") { observarNome(d.name); const ar = POR_NOME[sa(d.name)]; if (ar && !ar.id) entrouEm(ar, "nome"); else if (POR_NOME["cid:" + sa(d.name)]) entrouCidade(POR_NOME["cid:" + sa(d.name)]); return; }
   if (d.type === "pontos") { marcarPontos(d); return; }
   if (d.type === "level") { if (d.char) trocarPerfil(d.char, true); P().nivel = d.level; salvar(); render(); }
 });
@@ -238,7 +295,7 @@ TELAS.rota = () => {
       const rec = D.recompensas.filter((r) => { const ra = areaDaRec(r); return ra && ra.k === ar.k; });
       h += `<li class="area ${p.atual === ar.k ? "atual" : ""} ${p.feitos[ar.k] ? "feito" : ""}">
         <div class="num">${i + 1}</div>
-        <div><span class="nome">${esc(nomeArea(ar))}</span>${ar.nivel ? `<span class="tag">nv ${ar.nivel}</span>` : ""}${ar.waypoint ? `<span class="tag">portal</span>` : ""}${ar.opcional ? `<span class="tag opc">opcional</span>` : ""}${ar.recompensa || rec.length ? `<span class="tag rec">recompensa</span>` : ""}${ar.conferir ? `<span class="tag conf">conferir</span>` : ""}
+        <div><span class="nome">${esc(nomeArea(ar))}</span>${ar.nivel ? `<span class="tag">nv ${ar.nivel}</span>` : ""}${ar.waypoint ? `<span class="tag">portal</span>` : ""}${ar.opcional ? `<span class="tag opc">opcional</span>` : ""}${ar.recompensa || rec.length ? `<span class="tag rec">recompensa</span>` : ""}${ar.confirmado ? `<span class="tag" style="border-color:var(--green);color:var(--green)" title="Confirmada pelo seu log${ar.nivelLivro ? " (nível corrigido de " + ar.nivelLivro + ")" : ""}">✓ confirmada</span>` : ar.conferir ? `<span class="tag conf">conferir</span>` : ""}
           <ol>${(ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
           ${ar.chefe && (ar.chefe.en || ar.chefe.pt) ? `<div class="mute">Chefe: ${esc(ar.chefe.pt || ar.chefe.en)}</div>` : ""}
           ${ar.recompensa ? `<div class="warn">★ ${esc(ar.recompensa)}</div>` : ""}</div>
@@ -462,6 +519,9 @@ TELAS.cfg = () => {
     <p>${lg.ok ? `<span class="ok">Lendo:</span> ${esc(lg.path)}` : `<span class="warn">Não encontrei o Client.txt.</span> Ele fica na pasta <b>logs</b> dentro da pasta do Path of Exile 2.`}</p>
     <button class="btn" data-a="log">Escolher o Client.txt</button>
     <p class="mute">O programa só lê esse arquivo. Não aperta teclas no jogo, não lê a memória do jogo e não muda arquivos do jogo.</p></div>
+    <div class="painel"><h2>Confirmação pelo log</h2>${(() => { const r = relatorioLog(); return `<p>Áreas confirmadas pelo seu jogo: <b>${r.confirmadas}/${r.total}</b>${r.corrigidas.length ? ` · corrigidas sozinhas: <b>${r.corrigidas.length}</b>` : ""}${Object.keys(r.nao_conhecidas).length ? ` · <span class="warn">áreas que a rota não tem: ${Object.keys(r.nao_conhecidas).length}</span>` : ""}</p>`; })()}
+    <p class="mute">Toda vez que você entra numa área, o programa confere o código, o nível e o nome em português gravados pelo jogo e corrige a rota sozinho neste PC. Para a correção valer para todo mundo, copie o relatório e me mande.</p>
+    <button class="btn" data-a="logRel">Copiar relatório</button> <span id="relMsg" class="mute"></span></div>
     <div class="painel"><h2>Overlay</h2><p>Mostra a área atual e os passos por cima do jogo (use o jogo em modo janela sem bordas).</p>
     <button class="btn" data-a="ov">Abrir / fechar overlay</button> <span class="mute">Ctrl+Shift+O · Ctrl+Shift+T deixa o clique atravessar</span></div>
     <div class="painel"><h2>Personagens</h2><p>Cada personagem tem o seu progresso. O programa troca sozinho pelo nome que aparece no log.</p>
@@ -488,6 +548,7 @@ document.addEventListener("click", async (e) => {
   if (a === "zerar" && confirm("Zerar o progresso de " + S.perfil + "?")) { S.perfis[S.perfil] = novoPerfil(); salvar(); render(); }
   if (a === "atualizar" && APP) { const m = document.getElementById("updMsg"); m.textContent = "Procurando..."; const r = await APP.checkUpdate(); m.textContent = r && r.ok ? (r.nova ? "Atualizado para " + r.version + ". Feche e abra o programa." : "Você já tem a versão mais nova.") : "Não consegui verificar agora."; }
   if (a === "fltGo") gravarFiltro(false);
+  if (a === "logRel") { const t = JSON.stringify(relatorioLog(), null, 1); try { await navigator.clipboard.writeText(t); document.getElementById("relMsg").textContent = "Copiado. Cole na conversa com o Claude."; } catch (x) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); document.getElementById("relMsg").textContent = "Copiado."; } }
   if (a === "pob") {
     const m = document.getElementById("pobMsg"); m.textContent = "Lendo...";
     try {
