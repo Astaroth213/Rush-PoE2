@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.3.0">
+<meta name="rush-version" content="0.4.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -216,6 +216,7 @@ if (APP && APP.onLog) APP.onLog((d) => {
   if (!d) return;
   if (d.type === "status") { S.log = d; render(); return; }
   if (d.type === "init") { if (d.char) trocarPerfil(d.char, true); if (d.level) P().nivel = d.level; if (d.aid) tratarId(d.aid); salvar(); render(); return; }
+  if (d.type === "hist") { let n = 0; Object.entries(d.obs || {}).forEach(([id, o]) => { S.log2.obs[id] = Object.assign({}, o, { visto: Date.now() }); if (aplicarObs(id, o)) n++; else if (/^G\d/i.test(id) && !IGNORAR_ID.test(id) && !/_town$/i.test(id)) S.log2.novas[id] = o; }); salvar(); render(); return; }
   if (d.type === "gen") { observarGen(d); tratarId(d.id); return; }
   if (d.type === "area") { observarNome(d.name); const ar = POR_NOME[sa(d.name)]; if (ar && !ar.id) entrouEm(ar, "nome"); else if (POR_NOME["cid:" + sa(d.name)]) entrouCidade(POR_NOME["cid:" + sa(d.name)]); return; }
   if (d.type === "pontos") { marcarPontos(d); return; }
@@ -568,6 +569,21 @@ document.addEventListener("change", (e) => {
   if (a === "fltNivel") { FLT().nivel = el.value; salvar(); filtroAuto(); }
   if (a === "fltDef" || a === "fltArma") { const lista = a === "fltDef" ? FLT().def : FLT().armas, v = el.dataset.v, i = lista.indexOf(v); if (el.checked && i < 0) lista.push(v); if (!el.checked && i >= 0) lista.splice(i, 1); salvar(); filtroAuto(); }
 });
+/* Aviso de programa novo (quando a página nova precisa de um .exe mais novo) */
+const EXE_MIN = "0.2.0";
+function exeVelho() { if (!APP || !APP.appVersion) return false; const a = String(APP.appVersion()).split(".").map(Number), b = EXE_MIN.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); } return false; }
+function bannerExe() {
+  if (OV || !exeVelho() || document.getElementById("exeBan")) return;
+  const d = document.createElement("div"); d.id = "exeBan"; d.className = "aviso"; d.style.margin = "10px 14px";
+  d.innerHTML = 'Tem um programa novo do Rush PoE 2 (' + EXE_MIN + '): ele lê o histórico do Client.txt e confirma todas as áreas que você já jogou. <button class="btn pri" id="exeGo">Instalar agora</button> <span id="exeMsg" class="mute"></span>';
+  document.body.insertBefore(d, document.getElementById("main"));
+  document.getElementById("exeGo").onclick = async () => {
+    const m = document.getElementById("exeMsg"); m.textContent = "Baixando...";
+    if (APP.onInstProg) APP.onInstProg((p) => { m.textContent = "Baixando " + Math.round(p.got / 1048576) + " MB" + (p.total ? " de " + Math.round(p.total / 1048576) : "") + "..."; });
+    const r = await APP.installUpdate(); m.textContent = r && r.ok ? "Abrindo o instalador..." : "Não consegui baixar: " + ((r && r.erro) || "") + ". Baixe pelo GitHub (Releases).";
+  };
+}
+setTimeout(bannerExe, 500);
 if (APP && APP.onPageUpdated) APP.onPageUpdated((r) => { if (r && r.nova) { const m = document.getElementById("updMsg"); if (m) m.textContent = "Versão " + r.version + " baixada. Feche e abra o programa."; } });
 
 /* ---------- Overlay ---------- */

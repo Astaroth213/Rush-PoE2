@@ -1,10 +1,10 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "data": "2026-12-30",
   "notas": [
-    "Confirmação automática das áreas pelo Client.txt: código, nível e nome em português gravados pelo jogo",
-    "A rota se corrige sozinha neste PC (nível e nome oficial) e marca ✓ confirmada em cada área",
-    "Em Configurar: quantas áreas já foram confirmadas e botão para copiar o relatório e mandar para correção geral"
+    "Programa novo (0.2.0): ao abrir, lê o histórico inteiro do Client.txt e confirma todas as áreas que você já jogou",
+    "Aviso dentro do programa com botão para instalar a versão nova",
+    "Correção pelo seu relatório: The Bone Pits é nível 24"
   ],
-  "exe_minimo": "0.1.0"
+  "exe_minimo": "0.2.0"
 }
