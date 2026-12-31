@@ -1,11 +1,11 @@
 {
-  "version": "0.7.1",
-  "data": "2026-12-31",
+  "version": "0.8.0",
+  "data": "2026-12-30",
   "notas": [
-    "Rota corrigida pelo relatório do seu jogo (pedido #1)",
-    "Arquivo .build completo: ordem das passivas (passo a passo), equipamento com prioridade de atributos, notas do autor sem os códigos de cor",
-    "Juntar vários .build (um por etapa) num arquivo só, com a faixa de nível de cada um, gravado direto na pasta BuildPlanner do jogo",
-    "Filtro sugerido pelo equipamento do guia (bases de arma e tipo de armadura)"
+    "Nova aba Craft: para cada item da build diz se vale craftar ou comprar e ensina o craft passo a passo",
+    "Confere quais modificadores podem sair em cada base (dados do Path of Building, licença MIT) e usa a essência certa quando existe",
+    "Receitas prontas da 1.0 (botas de campanha, essência + exaltado, caos com presságio e outras)",
+    "Nomes das moedas e essências em português"
   ],
   "exe_minimo": "0.3.1"
 }

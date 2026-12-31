@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.7.1">
+<meta name="rush-version" content="0.8.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -71,6 +71,7 @@ body.ov #ov{display:block;background:rgba(20,17,16,.92);min-height:100vh}
     <button data-aba="rec">Recompensas</button>
     <button data-aba="prov">Ascendência</button>
     <button data-aba="gemas">Gemas e build</button>
+    <button data-aba="craft">Craft</button>
     <button data-aba="filtro">Filtro</button>
     <button data-aba="cfg">Configurar</button>
   </nav>
@@ -342,6 +343,186 @@ function textoResist(ato, chefe) {
   const precisa = (b) => Math.max(0, lim - pen - b);
   return `${chefe ? "Antes do chefe: " : ""}no Ato ${ato} as resistências elementais têm <b>${pen}%</b>. Para chegar em ${lim}% você precisa no equipamento e na árvore de: fogo <b>${precisa(bonus.fogo)}%</b> · frio <b>${precisa(bonus.frio)}%</b> · raio <b>${precisa(bonus.raio)}%</b> (já descontei as recompensas que você pegou). Caos não tem penalidade.`;
 }
+
+/* ===================== CRAFT =====================
+   Dados de afixos: Path of Building PoE 2 (MIT). Para cada item da build o Rush:
+   1) acha a base e os modificadores que podem sair nela; 2) liga cada atributo pedido a um grupo de modificador;
+   3) estima a chance de cada Orbe Exaltado acertar (todos os grupos possíveis contam igual: é uma estimativa);
+   4) diz se vale craftar ou comprar e monta a receita passo a passo. */
+const CR = D.craft || { bases: {}, mods: [], ess: {} };
+const CI = D.craftInfo || {};
+const CR_MODS = CR.mods.map(([id, g, t, nv, tx, w, ex]) => ({ id, g, t, nv, tx, w, ex }));
+const CR_POR_ID = {}; CR_MODS.forEach((m) => { CR_POR_ID[m.id] = m; });
+const normMod = (t) => String(t || "").toLowerCase().replace(/\(local\)|pseudo|total|\(\d+-\d+\)|\(-?\d+\.?\d*--?\d+\.?\d*\)|[+#%]|\d+(\.\d+)?/g, " ").replace(/[^a-z ]/g, " ").replace(/\b(to|of|the|a|an)\b/g, " ").replace(/\s+/g, " ").trim();
+function crBase(nome) {
+  if (!nome) return null;
+  const n = String(nome).replace(/\(.*?\)/g, "").trim();
+  if (CR.bases[n]) return { nome: n, classe: CR.bases[n][0], tags: CR.bases[n][1], nivel: CR.bases[n][2] };
+  const k = Object.keys(CR.bases).filter((b) => n.toLowerCase().includes(b.toLowerCase())).sort((a, b) => b.length - a.length)[0];
+  return k ? { nome: k, classe: CR.bases[k][0], tags: CR.bases[k][1], nivel: CR.bases[k][2] } : null;
+}
+function podeRolar(m, tags) { for (const [tg, w] of m.w) if (tags.includes(tg)) return w > 0; return false; }
+function gruposDaBase(base) {
+  const G = {};
+  CR_MODS.forEach((m) => { if (m.ex === "genesis" || !podeRolar(m, base.tags)) return; const k = m.g + "|" + m.t + "|" + (m.ex || ""); (G[k] = G[k] || { g: m.g, t: m.t, ex: m.ex || "", tiers: [] }).tiers.push(m); });
+  Object.values(G).forEach((x) => { x.tiers.sort((a, b) => a.nv - b.nv); x.norm = normMod(x.tiers[0].tx); x.tx = x.tiers[x.tiers.length - 1].tx; });
+  return Object.values(G);
+}
+// liga um atributo pedido pelo guia a grupos de modificador da base
+const CR_ESPECIAIS = [
+  [/resist/, (g) => /resistance/.test(g.norm) && !/maximum/.test(g.norm), "qualquer resistência"],
+  [/attributes|atributos/, (g) => /^(strength|dexterity|intelligence|all attributes|strength and|dexterity and)/.test(g.norm) || /attributes/.test(g.norm), "qualquer atributo"],
+  [/physical dps|dano fisico|weapon filters physical/, (g) => g.t === "P" && /physical damage|adds physical/.test(g.norm), "dano físico"],
+  [/elemental dps/, (g) => g.t === "P" && /(fire|cold|lightning) damage/.test(g.norm), "dano elemental"]
+];
+function crLigar(texto, grupos) {
+  const n = normMod(texto);
+  if (!n) return null;
+  for (const [re, f, rot] of CR_ESPECIAIS) if (re.test(n)) { const gs = grupos.filter((g) => !g.ex && f(g)); if (gs.length) return { pedido: texto, grupos: gs, flex: rot }; }
+  const simples = (g) => !/ \/ /.test(g.tx);          // grupos de uma linha só (sem misto)
+  let gs = grupos.filter((g) => !g.ex && simples(g) && g.norm === n);
+  if (!gs.length) {
+    // base mista: "% increased Energy Shield" numa base Evasão/ES vira "% increased Evasion and Energy Shield"
+    const pal = n.split(" "), extra = new Set(["evasion", "armour", "and", "rating", "energy", "shield"]);
+    gs = grupos.filter((g) => !g.ex && simples(g) && pal.every((w) => g.norm.split(" ").includes(w)) && g.norm.split(" ").filter((w) => !pal.includes(w)).every((w) => extra.has(w)));
+    // defesa fixa em base mista: "+ Evasão / + Escudo de Energia" é um modificador só, de duas linhas
+    if (!gs.length) gs = grupos.filter((g) => !g.ex && !simples(g) && g.tx.split(" / ").length === 2 && g.tx.split(" / ").every((ln) => normMod(ln).split(" ").every((w) => extra.has(w) || w === "maximum")) && g.tx.split(" / ").some((ln) => normMod(ln) === n));
+  }
+  if (!gs.length) { const ex = grupos.filter((g) => g.ex && (g.norm === n || g.norm.includes(n))); if (ex.length) return { pedido: texto, grupos: ex, especial: ex[0].ex }; }
+  return gs.length ? { pedido: texto, grupos: gs.slice(0, 1).concat(gs.slice(1).filter((x) => x.t === gs[0].t)).slice(0, 3) } : { pedido: texto, grupos: [] };
+}
+// lê "Stat Priority / Required: 1. ... / Optional: 1. ..." do .build
+function crPedidos(texto) {
+  const req = [], opc = []; let alvo = req, viu = false;
+  String(texto || "").split(/\n/).forEach((l) => {
+    const x = l.trim();
+    if (/^required:?$/i.test(x)) { alvo = req; viu = true; return; }
+    if (/^optional:?$/i.test(x)) { alvo = opc; viu = true; return; }
+    const m = x.match(/^\d+\.\s*(.+)$/); if (m) { alvo.push(m[1].trim()); viu = true; }
+  });
+  if (!/required:?/i.test(texto) && req.length > 3) opc.push(...req.splice(3));   // lista sem "Required": as 3 primeiras são as principais
+  return { req, opc, viu };
+}
+function essenciasPara(classe, grupo) {
+  const out = [];
+  Object.entries(CR.ess).forEach(([nome, [tipo, nivel, mods]]) => { const id = mods[classe]; const m = id && CR_POR_ID[id]; if (m && m.g === grupo.g) out.push({ nome, nivel, mod: m, especial: !/^(Lesser |Greater |Perfect )?Essence of (the )?\w+$/.test(nome) || /Hysteria|Delirium|Horror|Insanity|Abyss/.test(nome) }); });
+  return out.sort((a, b) => (a.especial - b.especial) || a.nivel - b.nivel);
+}
+function crAnalisar(item, nivelPers) {
+  const r = { slot: item.slot, unico: item.unico || "", base: null, ligados: [], opcionais: [], semBase: [], naoRola: [], avisos: [] };
+  if (item.unico) { r.veredito = "unico"; return r; }
+  const baseTxt = item.base || String(item.texto || "").split("\n")[0];
+  r.base = crBase(baseTxt);
+  if (!r.base) { r.veredito = "sembase"; r.baseTxt = baseTxt; return r; }
+  const grupos = gruposDaBase(r.base);
+  const ped = item.pedidos || crPedidos(item.texto);
+  ped.req.forEach((t) => { const l = crLigar(t, grupos); if (!l) return; (l.grupos.length ? r.ligados : r.naoRola).push(l); });
+  ped.opc.forEach((t) => { const l = crLigar(t, grupos); if (l && l.grupos.length) r.opcionais.push(l); });
+  const usados = new Set();
+  r.ligados = r.ligados.filter((l) => { const k = l.grupos.map((g) => g.g).join(","); if (usados.has(k)) return false; usados.add(k); return true; });
+  const normais = grupos.filter((g) => !g.ex), nP = normais.filter((g) => g.t === "P").length, nS = normais.filter((g) => g.t === "S").length;
+  const P2 = r.ligados.filter((l) => l.grupos[0].t === "P"), S2 = r.ligados.filter((l) => l.grupos[0].t === "S");
+  r.prefixos = P2.length; r.sufixos = S2.length;
+  // essência que garante um dos pedidos (a mais barata que serve)
+  r.essencia = null;
+  for (const l of r.ligados) { for (const g of l.grupos) { const e = essenciasPara(r.base.classe, g).filter((x) => !x.especial); if (e.length) { const ok = e.filter((x) => !nivelPers || x.nivel <= Math.max(nivelPers, 12)); r.essencia = { pedido: l, lista: e, usar: ok[ok.length - 1] || e[0] }; break; } } if (r.essencia) break; }
+  // chance de cada Exaltado (com o presságio que escolhe prefixo/sufixo) acertar cada pedido
+  let esperado = 0;
+  r.ligados.forEach((l) => {
+    if (r.essencia && r.essencia.pedido === l) { l.chance = 1; return; }
+    const tot = l.grupos[0].t === "P" ? nP : nS, ac = l.grupos.length;
+    l.chance = Math.min(1, ac / Math.max(1, tot - (l.grupos[0].t === "P" ? P2.length : S2.length) + 1));
+    esperado += 1 / l.chance;
+  });
+  r.exaltados = Math.ceil(esperado);
+  // caminho barato: se só falta 1 modificador (fora o da essência), girar Transmutação + Ampliação em bases baratas
+  const faltam = r.ligados.filter((l) => !(r.essencia && r.essencia.pedido === l));
+  r.barato = null;
+  if (faltam.length === 1 && r.ligados.length <= 2) { const l = faltam[0]; const tot = nP + nS; r.barato = { l, tentativas: Math.ceil(tot / (2 * Math.max(1, l.grupos.length))) }; }
+  // nível de item para os melhores valores
+  r.ilvl = Math.max(1, ...r.ligados.map((l) => Math.max(...l.grupos.map((g) => g.tiers[g.tiers.length - 1].nv))));
+  r.ilvlBom = Math.max(1, ...r.ligados.map((l) => Math.max(...l.grupos.map((g) => (g.tiers[Math.max(0, g.tiers.length - 2)] || g.tiers[0]).nv))));
+  if (r.prefixos > 3 || r.sufixos > 3) r.veredito = "impossivel";
+  else if (!r.ligados.length) r.veredito = r.naoRola.length ? "naorola" : "semdados";
+  else if (r.exaltados <= 6 || (r.barato && r.barato.tentativas <= 40)) r.veredito = "craftar";
+  else if (r.exaltados <= 14) r.veredito = "talvez";
+  else r.veredito = "comprar";
+  return r;
+}
+
+
+const moe = (id) => { const m = (CI.moedas || {})[id]; return m ? (m.pt ? m.pt + " (" + m.en + ")" : m.en) : id; };
+const essNome = (en) => { const pt = (CI.essPt || {})[en]; return pt ? pt + " (" + en + ")" : en; };
+const presNome = (en) => { const o = (CI.presagios || {})[en]; return o && o.pt ? o.pt + " (" + en + ")" : en; };
+const rotulo = (l) => l.flex || l.grupos[0].tx.replace(/\(\d+(\.\d+)?-\d+(\.\d+)?\)/g, "#").replace(/(^|[ +])\d+(\.\d+)?(?=[% ])/g, "$1#");
+const pct = (x) => (x >= 1 ? "garantido" : "~" + Math.max(1, Math.round(x * 100)) + "% por tentativa");
+function crReceita(r, nivelPers) {
+  const P = [], campanha = nivelPers && nivelPers < 65;
+  const quer = r.ligados.map((l) => l.flex ? l.flex + " (" + l.pedido + ")" : l.grupos[0].tx);
+  P.push(`<b>Base:</b> uma <b>${esc(r.base.nome)}</b> normal (branca). ${campanha ? `Na campanha, a que cair no chão já serve.` : `Para valores bons, nível de item <b>${r.ilvlBom}</b> ou mais (o máximo sai no ${r.ilvl}).`}`);
+  const feitos = new Set();
+  if (campanha && r.ilvlBom > (nivelPers || 1) + 5) P.push(`<span class="mute">Este item do guia é para nível ${r.ilvlBom}+. Agora (nível ${nivelPers}) os valores vão sair menores: tudo bem, o importante na campanha é ter o modificador certo.</span>`);
+  if (r.barato && !r.essencia) {
+    P.push(`Use ${esc(moe("transmutation"))} numa base normal e ${esc(moe("augmentation"))} em seguida. Se não saiu <b>${esc(rotulo(r.barato.l))}</b>, pegue outra base e repita (em média umas ${r.barato.tentativas} tentativas). Quando sair, guarde esse item.`);
+    P.push(`Use ${esc(moe("regal"))}: vira <b>raro</b> e ganha mais 1 modificador. Depois, se quiser, ${esc(moe("exalted"))} para encher.`);
+    return P;
+  }
+  if (r.essencia) {
+    const e = r.essencia.usar; feitos.add(r.essencia.pedido);
+    P.push(`Use ${esc(moe("transmutation"))}: o item fica <b>mágico</b> com 1 modificador. Se quiser, use ${esc(moe("augmentation"))} para tentar mais 1.`);
+    P.push(`Use <b>${esc(essNome(e.nome))}</b> no item mágico: ele vira <b>raro</b> e ganha <b>${esc(e.mod.tx.replace(/\(\d+-\d+\)/g, "#"))}</b> garantido.${e.nivel > 1 ? ` <span class="mute">(essência de nível ${e.nivel})</span>` : ""}`);
+  } else {
+    P.push(`Use ${esc(moe("transmutation"))} e depois ${esc(moe("augmentation"))}: o item fica mágico com 2 modificadores. Se nenhum for dos que você quer, tente em outra base (é barato).`);
+    P.push(`Use ${esc(moe("regal"))}: o item vira <b>raro</b> e ganha mais 1 modificador.`);
+  }
+  r.ligados.filter((l) => !feitos.has(l)).forEach((l) => {
+    const pre = l.grupos[0].t === "P";
+    P.push(`Para <b>${esc(rotulo(l))}</b> (${pre ? "prefixo" : "sufixo"}): use <b>${esc(presNome(pre ? "Omen of Sinistral Exaltation" : "Omen of Dextral Exaltation"))}</b> e depois ${esc(moe("exalted"))}. O presságio faz o Exaltado colocar só ${pre ? "prefixo" : "sufixo"}. Chance: ${pct(l.chance)}.`);
+  });
+  P.push(`Se sair um modificador ruim e não sobrar espaço: ${esc(moe("chaos"))} troca 1 modificador aleatório. Com <b>${esc(presNome("Omen of Whittling"))}</b>, ele tira o de menor nível (normalmente o pior).`);
+  if (!campanha) P.push(`No fim (opcional): ${esc(moe("divine"))} sorteia de novo os números, sem trocar os modificadores.`);
+  return P;
+}
+const VEREDITO = {
+  craftar: ["ok", "Vale craftar", (r) => r.barato ? `Barato: em média umas <b>${r.barato.tentativas}</b> Transmutações + Ampliações (moedas comuns) até sair ${esc(rotulo(r.barato.l))}.` : `Em média uns <b>${r.exaltados}</b> Exaltados para acertar tudo o que o guia pede.`],
+  talvez: ["warn", "Dá para craftar, mas pode sair caro", (r) => `Em média uns <b>${r.exaltados}</b> Exaltados. Compare com o preço do item pronto no site de trocas antes de começar.`],
+  comprar: ["bad", "Melhor comprar pronto", (r) => `Precisaria de uns <b>${r.exaltados}</b> Exaltados em média: quase sempre sai mais barato comprar um item com esses modificadores.`],
+  impossivel: ["bad", "Não dá num item só", (r) => `O guia pede ${r.prefixos} prefixo(s) e ${r.sufixos} sufixo(s); o máximo é 3 de cada.`],
+  unico: ["warn", "Item único", () => "Únicos não se craftam: procure no site de trocas ou espere cair."],
+  sembase: ["warn", "Não reconheci a base", (r) => `Não achei a base "${esc(r.baseTxt || "")}" nos dados do jogo.`],
+  naorola: ["bad", "Esses modificadores não saem nessa base", () => "Troque a base ou compre pronto."],
+  semdados: ["mute", "Sem prioridade de atributos", () => "O guia não diz o que esse item precisa."]
+};
+function itensParaCraft(b) {
+  if (!b) return [];
+  if (b.fonte === "build") return (b.equip || []).filter((e) => !/^Flask/.test(e.inv)).map((e) => ({ slot: e.slot, unico: e.unico, texto: e.texto, base: e.unico ? "" : String(e.texto || "").split("\n")[0] }));
+  return (b.equipPob || []).map((e) => ({ slot: e.slot, unico: e.unico, base: e.base, pedidos: { req: e.mods.slice(0, 3), opc: e.mods.slice(3) } }));
+}
+TELAS.craft = () => {
+  const p = P(), b = p.build, nv = p.nivel || 0, CIr = CI.regra || {};
+  let h = `<div class="painel"><h2>Craft: vale a pena ou comprar?</h2>
+    <p>O Rush pega cada item da build importada (arquivo .build ou Path of Building), vê quais modificadores podem sair na base e estima quantos Orbes Exaltados você gastaria em média. Depois ensina o craft passo a passo.</p>
+    <p class="mute">A chance é uma estimativa: os dados livres do jogo dizem quais modificadores podem sair, mas não quão raros eles são. Modificadores muito comuns (vida, resistência) saem mais do que a conta mostra; os raros, menos.</p>
+    ${CIr.regra ? `<p class="mute">Regra prática: ${esc(CIr.regra)}</p>` : ""}</div>`;
+  if (!CR.mods.length) return h + `<div class="painel">Os dados de craft não foram carregados.</div>`;
+  const itens = itensParaCraft(b);
+  if (!itens.length) return h + `<div class="painel">Importe uma build em <b>Gemas e build</b> (código do PoB ou arquivo .build) para ver a análise de cada item.</div>`;
+  itens.forEach((it, i) => {
+    const r = crAnalisar(it, nv), v = VEREDITO[r.veredito] || VEREDITO.semdados;
+    h += `<div class="painel"><h3>${esc(it.slot)}${r.base ? ` · ${esc(r.base.nome)}` : it.unico ? ` · <span class="warn">${esc(it.unico)}</span>` : ""}</h3>
+      <p class="${v[0]}"><b>${v[1]}.</b> <span style="color:var(--ink)">${v[2](r)}</span></p>`;
+    if (r.ligados.length) h += `<p>O guia pede: ${r.ligados.map((l) => `<span class="gema ${l.grupos[0].t === "P" ? "ativa" : "sup"}" title="${esc(l.grupos.map((g) => g.tx).join(" | "))}">${esc(rotulo(l))} · ${l.grupos[0].t === "P" ? "prefixo" : "sufixo"}</span>`).join(" ")}${r.naoRola.length ? `<br><span class="bad">Não sai nesta base: ${r.naoRola.map((l) => esc(l.pedido)).join(", ")}</span>` : ""}${r.opcionais.length ? `<br><span class="mute">Opcionais: ${r.opcionais.map((l) => esc(rotulo(l))).join(", ")}</span>` : ""}</p>`;
+    if (r.base && r.ligados.length && r.veredito !== "impossivel") {
+      const passos = crReceita(r, nv);
+      h += `<details ${r.veredito === "craftar" ? "open" : ""}><summary><b>Como craftar, passo a passo</b></summary><ol>${passos.map((x) => `<li>${x}</li>`).join("")}</ol></details>`;
+    }
+    h += `</div>`;
+  });
+  if ((CI.receitas || []).length) h += `<div class="painel"><h2>Receitas prontas</h2>${CI.receitas.map((rc) => `<details><summary><b>${esc(rc.nome)}</b> <span class="mute">${esc(rc.quando || "")}</span></summary><ol>${(rc.passos || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${rc.custo_aprox ? `<p class="mute">Custo aproximado (preços do começo da liga): ${esc(rc.custo_aprox)}</p>` : ""}</details>`).join("")}</div>`;
+  if ((CIr.dicas || []).length) h += `<div class="painel"><h3>Dicas</h3><ul>${CIr.dicas.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></div>`;
+  return h;
+};
+
 TELAS.rota = () => {
   const p = P(), atoN = S.atoVer || 1, ato = D.atos.find((a) => a.n === atoN);
   if (!D.atos.length) return `<div class="painel">Os dados da rota ainda não foram carregados.</div>`;
@@ -685,6 +866,16 @@ function lerGemas(sk) {
   });
   return out;
 }
+/* texto de item do PoB: "Rarity: RARE / Nome / Base / ... / Implicits: N / mods" */
+function lerItemPob(t) {
+  const L = String(t).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const rar = ((L[0] || "").match(/^Rarity:\s*(\w+)/i) || [])[1] || "";
+  let i = rar ? 1 : 0; const nome = L[i] || ""; let base = nome;
+  if (/rare|unique/i.test(rar) && L[i + 1] && !/:/.test(L[i + 1])) base = L[i + 1];
+  const mods = []; let imp = 0, depoisImp = false;
+  L.forEach((l) => { const m = l.match(/^Implicits:\s*(\d+)/i); if (m) { imp = +m[1]; depoisImp = true; return; } if (!depoisImp) return; if (imp > 0) { imp--; return; } if (/^(\{.*\})?[+\-]?\d|^\{|increased|reduced|to |Adds|Gain/i.test(l)) mods.push(l.replace(/^\{[^}]*\}/, "").trim()); });
+  return { raridade: rar.toUpperCase(), unico: /unique/i.test(rar) ? nome : "", base, mods };
+}
 function lerBuild(xml) {
   const doc = new DOMParser().parseFromString(xml, "text/xml");
   if (doc.querySelector("parsererror")) throw new Error("Código do Path of Building inválido.");
@@ -705,6 +896,10 @@ function lerBuild(xml) {
   const slots = set ? [...set.querySelectorAll("Slot")] : [];
   r.armas = [];
   slots.forEach((sl) => { if (/^Weapon [12]$/.test(sl.getAttribute("name") || "")) { const t = itens[sl.getAttribute("itemId")]; if (t) classesDaArma(t).forEach((c) => { if (!r.armas.includes(c)) r.armas.push(c); }); } });
+  // itens do PoB por parte do corpo (para a aba Craft)
+  const SLOT_POB = { "Weapon 1": ["Arma", "Weapon1"], "Weapon 2": ["Mão secundária", "Offhand1"], "Helmet": ["Elmo", "Helm1"], "Body Armour": ["Peitoral", "BodyArmour1"], "Gloves": ["Luvas", "Gloves1"], "Boots": ["Botas", "Boots1"], "Belt": ["Cinto", "Belt1"], "Amulet": ["Amuleto", "Amulet1"], "Ring 1": ["Anel 1", "Ring1"], "Ring 2": ["Anel 2", "Ring2"] };
+  r.equipPob = [];
+  slots.forEach((sl) => { const nm = sl.getAttribute("name") || "", sm = SLOT_POB[nm], t = itens[sl.getAttribute("itemId")]; if (sm && t) r.equipPob.push(Object.assign({ slot: sm[0], inv: sm[1] }, lerItemPob(t))); });
   // fases da árvore: cada Spec do PoB
   const tree = doc.querySelector("Tree");
   const specs = tree ? [...tree.querySelectorAll("Spec")] : [];

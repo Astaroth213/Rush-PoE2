@@ -1,0 +1,658 @@
+{
+ "moedas": {
+  "transmutation": {
+   "en": "Orb of Transmutation",
+   "pt": "Orbe da Transmutação",
+   "faz": "Deixa um item normal mágico, com 1 modificador."
+  },
+  "greater_transmutation": {
+   "en": "Greater Orb of Transmutation",
+   "pt": "Orbe da Transmutação Maior",
+   "faz": "Igual à Transmutação, mas o modificador sorteado é de nível 44 ou mais."
+  },
+  "perfect_transmutation": {
+   "en": "Perfect Orb of Transmutation",
+   "pt": "Orbe da Transmutação Perfeito",
+   "faz": "Igual à Transmutação, mas o modificador sorteado é de nível 70 ou mais."
+  },
+  "augmentation": {
+   "en": "Orb of Augmentation",
+   "pt": "Orbe da Ampliação",
+   "faz": "Coloca mais 1 modificador num item mágico que só tem 1."
+  },
+  "greater_augmentation": {
+   "en": "Greater Orb of Augmentation",
+   "pt": "Orbe da Ampliação Maior",
+   "faz": "Igual à Ampliação, com modificador de nível 44 ou mais."
+  },
+  "perfect_augmentation": {
+   "en": "Perfect Orb of Augmentation",
+   "pt": "Orbe da Ampliação Perfeito",
+   "faz": "Igual à Ampliação, com modificador de nível 70 ou mais."
+  },
+  "regal": {
+   "en": "Regal Orb",
+   "pt": "Orbe Régio",
+   "faz": "Transforma um item mágico em raro e adiciona 1 modificador, mantendo os que já existem."
+  },
+  "greater_regal": {
+   "en": "Greater Regal Orb",
+   "pt": "Orbe Real Maior",
+   "faz": "Igual ao Régio, com modificador novo de nível 35 ou mais."
+  },
+  "perfect_regal": {
+   "en": "Perfect Regal Orb",
+   "pt": "Orbe Real Perfeito",
+   "faz": "Igual ao Régio, com modificador novo de nível 50 ou mais."
+  },
+  "exalted": {
+   "en": "Exalted Orb",
+   "pt": "Orbe Exaltado",
+   "faz": "Adiciona 1 modificador aleatório a um item raro que ainda tenha espaço livre de prefixo ou sufixo."
+  },
+  "greater_exalted": {
+   "en": "Greater Exalted Orb",
+   "pt": "Orbe Exaltado Maior",
+   "faz": "Igual ao Exaltado, com modificador de nível 35 ou mais."
+  },
+  "perfect_exalted": {
+   "en": "Perfect Exalted Orb",
+   "pt": "Orbe Exaltado Perfeito",
+   "faz": "Igual ao Exaltado, com modificador de nível 50 ou mais."
+  },
+  "chaos": {
+   "en": "Chaos Orb",
+   "pt": "Orbe do Caos",
+   "faz": "Num item raro, tira 1 modificador aleatório e coloca 1 novo aleatório no lugar (troca de um por um, não refaz o item inteiro)."
+  },
+  "greater_chaos": {
+   "en": "Greater Chaos Orb",
+   "pt": "Orbe do Caos Maior",
+   "faz": "Igual ao Caos, mas o modificador novo é de nível 35 ou mais."
+  },
+  "perfect_chaos": {
+   "en": "Perfect Chaos Orb",
+   "pt": "Orbe do Caos Perfeito",
+   "faz": "Igual ao Caos, mas o modificador novo é de nível 50 ou mais."
+  },
+  "annulment": {
+   "en": "Orb of Annulment",
+   "pt": "Orbe da Anulação",
+   "faz": "Apaga 1 modificador aleatório do item (mágico ou raro). Arriscado: pode apagar o modificador bom."
+  },
+  "alchemy": {
+   "en": "Orb of Alchemy",
+   "pt": "Orbe da Alquimia",
+   "faz": "Transforma item normal ou mágico em raro com 4 modificadores aleatórios. Em item mágico, joga fora os modificadores que ele tinha."
+  },
+  "divine": {
+   "en": "Divine Orb",
+   "pt": "Orbe Divino",
+   "faz": "Sorteia de novo os números (valores) dos modificadores, sem trocar quais modificadores o item tem. Também atualiza números de únicos alterados no patch."
+  },
+  "vaal": {
+   "en": "Vaal Orb",
+   "pt": "Orbe Vaal",
+   "faz": "Corrompe o item com resultado imprevisível: nada muda, troca de 1 a 3 modificadores, ganha um encantamento corrompido, ou ganha soquete extra (varinha/cajado ganham qualidade). Depois disso só moedas Vaal funcionam."
+  },
+  "fracturing": {
+   "en": "Fracturing Orb",
+   "pt": "Orbe Talhador",
+   "faz": "Trava (fratura) 1 modificador aleatório de um item raro que tenha pelo menos 4 modificadores fraturáveis. O modificador travado não sai mais."
+  },
+  "artificer": {
+   "en": "Artificer's Orb",
+   "pt": "Orbe do Artífice",
+   "faz": "Adiciona um soquete de aumento (para runa/núcleo de alma) em arma marcial, varinha, cajado ou armadura."
+  },
+  "whetstone": {
+   "en": "Blacksmith's Whetstone",
+   "pt": "Amolador do Ferreiro",
+   "faz": "Aumenta a qualidade de arma marcial (mais dano físico base)."
+  },
+  "armourer_scrap": {
+   "en": "Armourer's Scrap",
+   "pt": "Sucata do Armeiro",
+   "faz": "Aumenta a qualidade de armadura (mais defesa base)."
+  },
+  "arcanist_etcher": {
+   "en": "Arcanist's Etcher",
+   "pt": "Gravador do Arcanista",
+   "faz": "Aumenta a qualidade de varinha, cajado ou cetro."
+  },
+  "gemcutter_prism": {
+   "en": "Gemcutter's Prism",
+   "pt": "Prisma do Lapidário",
+   "faz": "Aumenta a qualidade de uma gema de habilidade."
+  },
+  "glassblower_bauble": {
+   "en": "Glassblower's Bauble",
+   "pt": "Bolha do Vidreiro",
+   "faz": "Aumenta a qualidade de um frasco."
+  },
+  "hinekora_lock": {
+   "en": "Hinekora's Lock",
+   "pt": "Trava de Hinekora",
+   "faz": "Deixa o item 'prever' o resultado da próxima moeda usada nele, para você ver antes de gastar. Qualquer mudança no item apaga essa previsão."
+  },
+  "chance": {
+   "en": "Orb of Chance",
+   "pt": "Orbe da Chance",
+   "faz": "Num item normal: ou vira um único aleatório daquela base, ou o item é destruído."
+  },
+  "wisdom": {
+   "en": "Scroll of Wisdom",
+   "pt": "Pergaminho da Sabedoria",
+   "faz": "Identifica um item."
+  },
+  "lesser_jeweller": {
+   "en": "Lesser Jeweller's Orb",
+   "pt": "Orbe do Joalheiro Menor",
+   "faz": "Deixa uma gema de habilidade com 3 soquetes de suporte."
+  },
+  "greater_jeweller": {
+   "en": "Greater Jeweller's Orb",
+   "pt": "Orbe Maior do Joalheiro",
+   "faz": "Deixa uma gema de habilidade com 4 soquetes de suporte."
+  },
+  "perfect_jeweller": {
+   "en": "Perfect Jeweller's Orb",
+   "pt": "Orbe Perfeito do Joalheiro",
+   "faz": "Deixa uma gema de habilidade com 5 soquetes de suporte."
+  },
+  "mirror": {
+   "en": "Mirror of Kalandra",
+   "pt": "Espelho de Kalandra",
+   "faz": "Cria uma cópia espelhada (que não pode ser modificada) de um item."
+  },
+  "orb_of_sacrifice": {
+   "en": "Orb of Sacrifice (variantes: Kamasa's, Kopec's, Yaomac's, Yugul's)",
+   "pt": "Orbe do Sacrifício (Profano, Fortificado, Brutal, Real)",
+   "faz": "Moeda Vaal: melhora o encantamento de corrupção de um item corrompido e remove um modificador aleatório."
+  },
+  "architect_orb": {
+   "en": "Architect's Orb",
+   "pt": null,
+   "faz": "Moeda Vaal: em equipamento ou joia já corrompidos, 50% de chance de ganhar um segundo encantamento corrompido e 50% de destruir o item."
+  },
+  "infusers": {
+   "en": "Infusers (Blacksmith's/Armourer's/Arcanist's/Catalysing Infuser)",
+   "pt": null,
+   "faz": "Colocam qualidade acima do máximo normal, com chance de corromper o item."
+  },
+  "forgemarks_1_0": {
+   "en": "Forgemark materials (NOVO 1.0)",
+   "pt": null,
+   "faz": "Materiais da liga Conquerors of Wraeclast. Você marca um modificador que não quer; no Reforging Bench do Varric a marca vira um modificador aleatório já FRATURADO. Ver 'outros_metodos.reforja_forgemark'."
+  }
+ },
+ "essPt": {
+  "Lesser Essence of the Body": "Essência de Corpo Inferior",
+  "Essence of the Body": "Essência de Corpo",
+  "Greater Essence of the Body": "Essência de Corpo Superior",
+  "Perfect Essence of the Body": "Essência de Corpo Perfeita",
+  "Lesser Essence of the Mind": "Essência de Mente Inferior",
+  "Essence of the Mind": "Essência de Mente",
+  "Greater Essence of the Mind": "Essência de Mente Superior",
+  "Perfect Essence of the Mind": "Essência de Mente Perfeita",
+  "Lesser Essence of Enhancement": "Essência de Melhoramento Inferior",
+  "Essence of Enhancement": "Essência de Melhoramento",
+  "Greater Essence of Enhancement": "Essência de Melhoramento Superior",
+  "Perfect Essence of Enhancement": "Essência de Melhoramento Perfeita",
+  "Lesser Essence of Abrasion": "Essência de Escoriação Inferior",
+  "Essence of Abrasion": "Essência de Escoriação",
+  "Greater Essence of Abrasion": "Essência de Escoriação Superior",
+  "Perfect Essence of Abrasion": "Essência de Escoriação Perfeita",
+  "Lesser Essence of Flames": "Essência de Chamas Inferior",
+  "Essence of Flames": "Essência de Chamas",
+  "Greater Essence of Flames": "Essência de Chamas Superior",
+  "Perfect Essence of Flames": "Essência de Chamas Perfeita",
+  "Lesser Essence of Ice": "Essência de Gelo Inferior",
+  "Essence of Ice": "Essência de Gelo",
+  "Greater Essence of Ice": "Essência de Gelo Superior",
+  "Perfect Essence of Ice": "Essência de Gelo Perfeita",
+  "Lesser Essence of Electricity": "Essência de Eletricidade Inferior",
+  "Essence of Electricity": "Essência de Eletricidade",
+  "Greater Essence of Electricity": "Essência de Eletricidade Superior",
+  "Perfect Essence of Electricity": "Essência de Eletricidade Perfeita",
+  "Lesser Essence of Ruin": "Essência de Ruína Inferior",
+  "Essence of Ruin": "Essência de Ruína",
+  "Greater Essence of Ruin": "Essência de Ruína Superior",
+  "Perfect Essence of Ruin": "Essência de Ruína Perfeita",
+  "Lesser Essence of Insulation": "Essência de Isolamento Inferior",
+  "Essence of Insulation": "Essência de Isolamento",
+  "Greater Essence of Insulation": "Essência de Isolamento Superior",
+  "Perfect Essence of Insulation": "Essência de Isolamento Perfeita",
+  "Lesser Essence of Thawing": "Essência de Descongelamento Inferior",
+  "Essence of Thawing": "Essência de Descongelamento",
+  "Greater Essence of Thawing": "Essência de Descongelamento Superior",
+  "Perfect Essence of Thawing": "Essência de Descongelamento Perfeita",
+  "Lesser Essence of Grounding": "Essência de Aterramento Inferior",
+  "Essence of Grounding": "Essência de Aterramento",
+  "Greater Essence of Grounding": "Essência de Aterramento Superior",
+  "Perfect Essence of Grounding": "Essência de Aterramento Perfeita",
+  "Lesser Essence of Battle": "Essência de Batalha Inferior",
+  "Essence of Battle": "Essência de Batalha",
+  "Greater Essence of Battle": "Essência de Batalha Superior",
+  "Perfect Essence of Battle": "Essência de Batalha Perfeita",
+  "Lesser Essence of Sorcery": "Essência de Feitiçaria Inferior",
+  "Essence of Sorcery": "Essência de Feitiçaria",
+  "Greater Essence of Sorcery": "Essência de Feitiçaria Superior",
+  "Perfect Essence of Sorcery": "Essência de Feitiçaria Perfeita",
+  "Lesser Essence of Haste": "Essência de Aceleração Inferior",
+  "Essence of Haste": "Essência de Aceleração",
+  "Greater Essence of Haste": "Essência de Aceleração Superior",
+  "Perfect Essence of Haste": "Essência de Aceleração Perfeita",
+  "Lesser Essence of Alacrity": "Essência de Diligência Inferior",
+  "Essence of Alacrity": "Essência de Diligência",
+  "Greater Essence of Alacrity": "Essência de Diligência Superior",
+  "Perfect Essence of Alacrity": "Essência de Diligência Perfeita",
+  "Lesser Essence of the Infinite": "Essência de Infinitude Inferior",
+  "Essence of the Infinite": "Essência de Infinitude",
+  "Greater Essence of the Infinite": "Essência de Infinitude Superior",
+  "Perfect Essence of the Infinite": "Essência de Infinitude Perfeita",
+  "Lesser Essence of Seeking": "Essência de Busca Inferior",
+  "Essence of Seeking": "Essência de Busca",
+  "Greater Essence of Seeking": "Essência de Busca Superior",
+  "Perfect Essence of Seeking": "Essência de Busca Perfeita",
+  "Lesser Essence of Opulence": "Essência de Opulência Inferior",
+  "Essence of Opulence": "Essência de Opulência",
+  "Greater Essence of Opulence": "Essência de Opulência Superior",
+  "Perfect Essence of Opulence": "Essência de Opulência Perfeita",
+  "Lesser Essence of Command": "Essência de Ordem Inferior",
+  "Essence of Command": "Essência de Ordem",
+  "Greater Essence of Command": "Essência de Ordem Superior",
+  "Perfect Essence of Command": "Essência de Ordem Perfeita",
+  "Essence of Hysteria": "Essência de Histeria",
+  "Essence of Delirium": "Essência de Delírio",
+  "Essence of Horror": "Essência de Horror",
+  "Essence of Insanity": "Essência de Insanidade",
+  "Essence of the Abyss": "Essência de Abismo",
+  "Essence of the Breach": "Essência da Fenda",
+  "Essence of the Sanguar (NOVA 1.0)": "Essência dos Sanguar",
+  "Bloodbound Essence (NOVA 1.0)": "Essência Impelida pelo Sangue"
+ },
+ "essComo": {
+  "inferior_normal_superior": "Essências Inferior (Lesser), normal e Superior (Greater) são usadas em item MÁGICO: ele vira RARO, mantém o que tinha e ganha o modificador garantido da essência. Quanto maior o tier, maior o valor. No PoE2 1.0 elas NÃO transformam normal em mágico e NÃO refazem o item.",
+  "perfeita": "Essência Perfeita é usada em item RARO: tira 1 modificador aleatório e coloca o modificador garantido (que é diferente e mais forte que o das outras tiers). Com Presságio de Cristalização Sinistra/Destra você escolhe se o que sai é prefixo ou sufixo.",
+  "especiais_corrompidas": "Histeria, Delírio, Horror, Insanidade, Abismo, Fenda, Sanguar e Impelida pelo Sangue só têm um tier e funcionam como a Perfeita (item raro: tira 1, coloca o especial).",
+  "ligas_verisium": "Ligas (Alloys, ex.: Liga Rúnica, Liga Soberana, A Liga do Pai das Runas) também funcionam como a Perfeita, com modificadores próprios por classe. Detalhes não levantados.",
+  "dica": "Se você pretende usar Essência Perfeita depois, não gaste essência normal/superior do mesmo tipo antes (o modificador pode conflitar). Planeje."
+ },
+ "presagios": {
+  "Omen of Sinistral Exaltation": {
+   "pt": null,
+   "efeito": "Próximo Exaltado adiciona só prefixo."
+  },
+  "Omen of Dextral Exaltation": {
+   "pt": null,
+   "efeito": "Próximo Exaltado adiciona só sufixo."
+  },
+  "Omen of Greater Exaltation": {
+   "pt": null,
+   "efeito": "Próximo Exaltado adiciona 2 modificadores em vez de 1."
+  },
+  "Omen of Homogenising Exaltation": {
+   "pt": null,
+   "efeito": "Próximo Exaltado adiciona modificador do mesmo tipo (tag) de um que o item já tem."
+  },
+  "Omen of Catalysing Exaltation": {
+   "pt": null,
+   "efeito": "Próximo Exaltado gasta a qualidade de catalisador da joia para aumentar a chance de vir modificador daquele tipo."
+  },
+  "Omen of Sinistral Coronation": {
+   "pt": null,
+   "efeito": "Próximo Régio adiciona só prefixo."
+  },
+  "Omen of Dextral Coronation": {
+   "pt": null,
+   "efeito": "Próximo Régio adiciona só sufixo."
+  },
+  "Omen of Homogenising Coronation": {
+   "pt": null,
+   "efeito": "Próximo Régio adiciona modificador do mesmo tipo de um existente."
+  },
+  "Omen of Sinistral Annulment": {
+   "pt": null,
+   "efeito": "Próxima Anulação remove só prefixo."
+  },
+  "Omen of Dextral Annulment": {
+   "pt": null,
+   "efeito": "Próxima Anulação remove só sufixo."
+  },
+  "Omen of Greater Annulment": {
+   "pt": null,
+   "efeito": "Próxima Anulação remove 2 modificadores."
+  },
+  "Omen of Light": {
+   "pt": null,
+   "efeito": "Próxima Anulação remove só o modificador profanado (Desecrated)."
+  },
+  "Omen of Whittling": {
+   "pt": null,
+   "efeito": "Próximo Caos remove o modificador de MENOR nível do item (o mais fraco). Com ele ativo, passar o mouse no item mostra qual vai sair."
+  },
+  "Omen of Sinistral Erasure": {
+   "pt": null,
+   "efeito": "Próximo Caos remove só prefixo."
+  },
+  "Omen of Dextral Erasure": {
+   "pt": null,
+   "efeito": "Próximo Caos remove só sufixo."
+  },
+  "Omen of Sinistral Alchemy": {
+   "pt": null,
+   "efeito": "Próxima Alquimia dá o máximo de prefixos."
+  },
+  "Omen of Dextral Alchemy": {
+   "pt": null,
+   "efeito": "Próxima Alquimia dá o máximo de sufixos."
+  },
+  "Omen of Sinistral Crystallisation": {
+   "pt": null,
+   "efeito": "Próxima Essência Perfeita/especial/Liga remove só prefixo."
+  },
+  "Omen of Dextral Crystallisation": {
+   "pt": null,
+   "efeito": "Próxima Essência Perfeita/especial/Liga remove só sufixo."
+  },
+  "Omen of Corruption": {
+   "pt": null,
+   "efeito": "Próximo Vaal sempre muda alguma coisa (tira o resultado 'nada acontece'). Não garante resultado bom."
+  },
+  "Omen of Sanctification": {
+   "pt": null,
+   "efeito": "Próximo Divino santifica um item raro."
+  },
+  "Omen of the Blessed": {
+   "pt": null,
+   "efeito": "Próximo Divino sorteia de novo só os implícitos."
+  },
+  "Omen of Chance": {
+   "pt": null,
+   "efeito": "Próximo Orbe da Chance não destrói o item se falhar."
+  },
+  "Omen of the Ancients": {
+   "pt": null,
+   "efeito": "Próximo Orbe da Chance transforma em único aleatório da mesma classe."
+  },
+  "Omen of Abyssal Echoes": {
+   "pt": null,
+   "efeito": "Ao revelar o modificador profanado, deixa sortear as 3 opções de novo uma vez."
+  },
+  "Omen of Sinistral Necromancy": {
+   "pt": null,
+   "efeito": "Próxima profanação adiciona só prefixo."
+  },
+  "Omen of Dextral Necromancy": {
+   "pt": null,
+   "efeito": "Próxima profanação adiciona só sufixo."
+  },
+  "Omen of the Sovereign / the Liege / the Blackblooded": {
+   "pt": null,
+   "efeito": "Próxima profanação em arma ou joia garante um modificador de Ulaman / Amanamu / Kurgal."
+  },
+  "Omen of Putrefaction": {
+   "pt": null,
+   "efeito": "Profanação substitui tudo por até 6 modificadores ocultos e corrompe o item. Aposta alta."
+  },
+  "Omen of Recombination": {
+   "pt": null,
+   "efeito": "Deixa a próxima recombinação 'sortuda' (rola duas vezes e fica com o melhor)."
+  }
+ },
+ "receitas": [
+  {
+   "nome": "Botas de campanha (velocidade + resistência) – barato",
+   "quando": "Campanha, sempre que achar botas com movimento.",
+   "passos": [
+    "Pegue botas brancas ou azuis com a defesa que sua build usa.",
+    "Se branca: Orbe da Transmutação. Se não veio velocidade de movimento, use outra base (ou compre botas mágicas com movimento no trade).",
+    "Orbe da Ampliação para o segundo modificador.",
+    "Orbe Régio (ou Essência de Isolamento/Descongelamento/Aterramento para garantir resistência).",
+    "Orbe Exaltado nos espaços livres, se tiver.",
+    "Coloque runa de resistência no soquete e Sucata do Armeiro para qualidade."
+   ],
+   "custo_aprox": "Poucas moedas comuns (Transmutação, Ampliação, 1 Régio ou essência).",
+   "bom_para": [
+    "Boots"
+   ]
+  },
+  {
+   "nome": "Botas 30% de movimento para início dos mapas (essência + exaltados com presságios)",
+   "quando": "Fim da campanha / primeiros mapas, quando já tem alguns Exaltados.",
+   "passos": [
+    "Compre botas MÁGICAS com 30%+ de movimento e 1 resistência (item level 65+ para 30%; 82 para 35%). No trade, filtre raridade = Mágico.",
+    "Use Essência Superior da resistência que falta (ex.: Aterramento para raio): vira rara com resistência garantida.",
+    "Ative Presságio de Exaltação Sinistra e use Exaltado: garante um prefixo (vida/defesa).",
+    "Ative Presságio de Exaltação Destra e use Exaltado: garante mais um sufixo (terceira resistência).",
+    "Mais um Exaltado se sobrar espaço; Orbe do Artífice para soquete e Sucata para qualidade."
+   ],
+   "custo_aprox": "Cerca de 15 a 35 Exaltados no começo da liga (foto de 13/12/2026, muda).",
+   "bom_para": [
+    "Boots"
+   ]
+  },
+  {
+   "nome": "Arma de campanha (ataque) com essência",
+   "quando": "Sempre que sair uma base de arma com dano base melhor (espere bases de nível 16+).",
+   "passos": [
+    "Escolha a arma branca/azul com maior dano base.",
+    "Transmutação e depois Ampliação.",
+    "Em vez de Régio, use Essência Inferior de Escoriação (físico) ou a essência elemental que sua build usa: vira rara com dano garantido.",
+    "Orbe do Artífice para soquetes e runas de dano.",
+    "Exaltados nos espaços livres (deixe um prefixo livre se quiser usar osso Gnawed Jawbone).",
+    "Amolador do Ferreiro até 20% de qualidade."
+   ],
+   "custo_aprox": "Barato: moedas comuns + 1 essência inferior.",
+   "bom_para": [
+    "One Hand Weapons",
+    "Two Hand Weapons",
+    "Bows",
+    "Crossbows",
+    "Spears",
+    "Quarterstaves"
+   ]
+  },
+  {
+   "nome": "Varinha/cajado de campanha (conjurador)",
+   "quando": "Campanha para builds de feitiço.",
+   "passos": [
+    "Pegue uma varinha ou cajado mágico com um modificador bom (+nível de feitiço ou dano do seu elemento).",
+    "Use Essência de Feitiçaria (normal ou Superior): vira rara com dano de feitiço garantido.",
+    "Exaltados nos espaços livres; se der, use Presságio para escolher prefixo/sufixo.",
+    "Gravador do Arcanista para qualidade."
+   ],
+   "custo_aprox": "Menos de 1 Exaltado na Essência Superior de Feitiçaria (foto do início da liga).",
+   "bom_para": [
+    "Wands",
+    "Staves",
+    "Foci"
+   ],
+   "conferir": true,
+   "nota": "Na 1.0 +níveis de feitiço ficaram como prefixo e menores (cajado até +4, varinha até +3)."
+  },
+  {
+   "nome": "Essência + Exaltado (genérica)",
+   "quando": "Qualquer peça em que você precisa de 1 modificador certo (vida, resistência, dano).",
+   "passos": [
+    "Consiga um item mágico com 1 modificador bom (Transmutação até sair, ou compre).",
+    "Use a essência do modificador que falta: vira rara com 2 modificadores bons.",
+    "Use Exaltados para encher; use Presságio Sinistro/Destro se você sabe se precisa de prefixo ou sufixo."
+   ],
+   "custo_aprox": "1 essência + 2 a 4 Exaltados + presságios opcionais.",
+   "bom_para": [
+    "Helmets",
+    "Gloves",
+    "Boots",
+    "Body Armours",
+    "Belts",
+    "Rings",
+    "Amulets"
+   ]
+  },
+  {
+   "nome": "Trocar modificador ruim com Caos + Presságio de Desbaste",
+   "quando": "Item raro quase bom, com 1 modificador fraco.",
+   "passos": [
+    "Ative o Presságio de Desbaste (Whittling); passe o mouse no item para ver qual modificador vai sair (o de menor nível).",
+    "Se for o ruim, use o Orbe do Caos: ele tira esse e coloca outro aleatório.",
+    "Repita se o novo também for ruim (precisa de outro presságio)."
+   ],
+   "custo_aprox": "1 Caos + 1 presságio por tentativa.",
+   "bom_para": [
+    "qualquer item raro"
+   ],
+   "conferir": true
+  },
+  {
+   "nome": "Profanar para um sufixo/prefixo específico (osso)",
+   "quando": "Item raro com 1 espaço livre; você quer escolher entre opções.",
+   "passos": [
+    "Deixe 1 espaço livre do tipo desejado (prefixo ou sufixo).",
+    "Opcional: ative Presságio de Necromancia Sinistra (prefixo) ou Destra (sufixo).",
+    "Use o osso certo: Jawbone (arma/aljava), Rib (armadura), Collarbone (joias e cinto). Gnawed até item level 64.",
+    "Vá a um Well of Souls e revele: escolha 1 das 3 opções (Abyssal Echoes deixa sortear de novo)."
+   ],
+   "custo_aprox": "Ossos Gnawed são baratos; Ancient são caros.",
+   "bom_para": [
+    "Weapons",
+    "Quivers",
+    "Body Armours",
+    "Helmets",
+    "Gloves",
+    "Boots",
+    "Rings",
+    "Amulets",
+    "Belts"
+   ]
+  },
+  {
+   "nome": "Comprar base com 2 bons modificadores e terminar com Régio/Exaltado + presságios",
+   "quando": "Início dos mapas, quando há trade disponível.",
+   "passos": [
+    "No trade, procure item MÁGICO (mais barato que raro) com os 2 modificadores que você mais quer e item level alto.",
+    "Régio (ou Presságio de Coroação Sinistra/Destra + Régio) para o terceiro modificador.",
+    "Exaltados com Presságio Sinistro/Destro para preencher o lado que falta.",
+    "Se sair algo ruim: Anulação com presságio do lado certo, ou Caos + Desbaste."
+   ],
+   "custo_aprox": "Base mágica barata + 1 Régio + 2 a 4 Exaltados + presságios.",
+   "bom_para": [
+    "Boots",
+    "Gloves",
+    "Helmets",
+    "Rings",
+    "Amulets",
+    "Belts"
+   ]
+  },
+  {
+   "nome": "Subir 1 tier com Sanguar Resin/Thread/Oil (liga 1.0, só campanha)",
+   "quando": "Atos 1-2, item de item level até 35 com 1 modificador muito bom.",
+   "passos": [
+    "Desbloqueie o banco do Varric (quest do Ato 1).",
+    "Tire o item do personagem e use o material Upgrading no modificador bom (Resin = arma/aljava, Thread = armadura/cinto, Oil = amuleto/anel).",
+    "Reforje no banco: o modificador sobe 1 tier e fica fraturado."
+   ],
+   "custo_aprox": "Material cai nos Atos 1 e 2.",
+   "bom_para": [
+    "Weapons",
+    "Quivers",
+    "Body Armours",
+    "Belts",
+    "Rings",
+    "Amulets"
+   ],
+   "conferir": true
+  }
+ ],
+ "regra": {
+  "regra": "Compare o custo total do craft (somando todas as moedas e a base) com o preço do item pronto no site de trade. Se o pronto custa menos ou igual, compre. Craft vale quando você precisa de uma combinação específica que é rara no trade, ou quando usa passos garantidos (essência, presságios, osso com escolha).",
+  "dicas": [
+   "Compre base MÁGICA com os modificadores certos em vez de rara pronta quando possível: é bem mais barato.",
+   "Na campanha, o tier quase não importa: ter o modificador certo vale mais que tier alto do modificador errado.",
+   "Não gaste Divino, Anulação ou Orbe Talhador sem plano.",
+   "Exemplo do guia: botas de 30% de movimento craftadas saíram ~15-35 Ex, bem menos que 1 Divino (~109 Ex na foto de 13/12/2026)."
+  ],
+  "fonte": "https://conquestcapped.com/guides/path-of-exile-2/crafting/",
+  "conferir": true
+ },
+ "basicas": {
+  "raridades": "Normal (branco, 0 modificadores) -> Mágico (azul) -> Raro (amarelo). A raridade só sobe; não existe orbe que volte o item para normal (Orbe da Purificação/Scouring não existe no PoE2).",
+  "max_afixos_magico": "1 prefixo + 1 sufixo (2 no total)",
+  "max_afixos_raro": "3 prefixos + 3 sufixos (6 no total)",
+  "extras": "Um item raro pode ter também 1 modificador profanado (Desecrated). Modificadores fraturados não mudam mais. Item corrompido só aceita moedas Vaal.",
+  "confirmado": {
+   "caos": "Remove 1 modificador aleatório e adiciona 1 novo aleatório (só em item raro). Confirmado no poe2db.",
+   "exaltado": "Adiciona 1 modificador aleatório a um item raro que tenha espaço livre.",
+   "regio": "Transforma mágico em raro e adiciona 1 modificador (mantém os que já tinha).",
+   "alquimia": "Transforma item normal OU mágico em raro com 4 modificadores aleatórios (se usar em mágico, os modificadores antigos somem).",
+   "nao_existem": [
+    "Orb of Scouring",
+    "Chromatic Orb",
+    "Orb of Alteration",
+    "Orb of Regret",
+    "Portal Scroll"
+   ]
+  }
+ },
+ "nivel_item": {
+  "regra": "Item level (ilvl) = nível da área onde o item caiu (aparece segurando Alt). Um modificador só pode aparecer se o item level for igual ou maior que o nível exigido daquele tier. Não é o nível para equipar.",
+  "topo": {
+   "armaduras_botas_armas_marciais": 82,
+   "armas_de_conjurador": 81
+  },
+  "exemplo_velocidade_botas": [
+   {
+    "tier": "T1",
+    "valor": "35%",
+    "ilvl": 82
+   },
+   {
+    "tier": "T2",
+    "valor": "30%",
+    "ilvl": 65
+   },
+   {
+    "tier": "T3",
+    "valor": "25%",
+    "ilvl": 46
+   },
+   {
+    "tier": "T4",
+    "valor": "20%",
+    "ilvl": 33
+   },
+   {
+    "tier": "T5",
+    "valor": "15%",
+    "ilvl": 16
+   },
+   {
+    "tier": "T6",
+    "valor": "10%",
+    "ilvl": 1
+   }
+  ],
+  "moedas_maior_perfeita": "Orbes Maior/Perfeito só sorteiam modificadores com nível mínimo (Transmutação/Ampliação 44/70; Régio/Exaltado/Caos 35/50), mas o item level continua limitando. Usar em base de item level baixo é desperdício (pode não ter modificador válido).",
+  "campanha_por_ato": {
+   "fonte": "Guia de leveling 1.0 (domistae.github.io); são níveis aproximados de personagem/área, não confirmados como area level exato",
+   "Ato 1": "1-14",
+   "Ato 2": "14-29",
+   "Ato 3": "30-42",
+   "Ato 4": "42-52",
+   "Ato 5": "54-60",
+   "Ato 6": "61-64",
+   "Endgame (mapas)": "65+",
+   "nota": "Na 1.0 os Atos 5 e 6 substituem os Interlúdios.",
+   "conferir": true
+  },
+  "limites_importantes": {
+   "osso_gnawed": "item level máximo 64",
+   "forgemark_basico": "item level máximo 64",
+   "upgrading_forgemark_sanguar": "item level máximo 35",
+   "bloodmark": "modificador nível 65 (use base ilvl 65+)"
+  },
+  "dica_campanha": "Na campanha o tier importa pouco; foque no modificador certo. Itens dos últimos atos (ilvl 60-64) já rolam a maioria dos tiers médios."
+ }
+}
