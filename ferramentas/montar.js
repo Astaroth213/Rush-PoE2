@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const ler = (n, padrao) => { const p = path.join(raiz, 'dados', n); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : padrao; };
 const atos = [...(ler('atos_1_3.json', { atos: [] }).atos || []), ...(ler('atos_4_6.json', { atos: [] }).atos || [])].sort((a, b) => a.n - b.n);
-const dados = { fonte: '1.0', atos, recompensas: ler('recompensas.json', []), provacoes: ler('provacoes.json', {}), gemas: ler('gemas.json', {}) };
+const dados = { fonte: '1.0', atos, recompensas: ler('recompensas.json', []), provacoes: ler('provacoes.json', {}), gemas: ler('gemas.json', {}), extra: ler('extra.json', {}) };
 if (!Array.isArray(dados.recompensas)) dados.recompensas = dados.recompensas.recompensas || [];
 const src = fs.readFileSync(path.join(raiz, 'Rush_PoE2.src.html'), 'utf8');
 const json = JSON.stringify(dados).replace(/</g, '\\u003c');

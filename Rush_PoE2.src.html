@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.4.0">
+<meta name="rush-version" content="0.6.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -118,6 +118,7 @@ const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(S)); } catc
    A cada área o jogo grava no Client.txt o código interno, o nível ("Generating level N area ID")
    e logo depois o nome no idioma do jogo ("[SCENE] Set Source [Nome]"). O programa junta os dois
    e confirma (ou corrige) a área da rota sozinho. Fica guardado neste PC, para todos os personagens. */
+const DADOS_LIVRO = {}; AREAS.forEach((a) => { DADOS_LIVRO[a.k] = { nivel: a.nivel, pt: a.pt, id: a.id, conferir: !!a.conferir }; });
 if (!S.log2) S.log2 = { obs: {}, novas: {} };
 const IGNORAR_ID = /^(Hideout|Map|Conquerors_|Abyss_|Sanctum_|Breach|Delirium|Ritual|Expedition|Ultimatum|Trial|KalguuranTown|G_Endgame)/i;
 let ultGen = null;
@@ -160,6 +161,32 @@ function registrarObs(id, o) {
   salvar();
   return ar;
 }
+/* Relatório compacto: só o que muda a rota oficial */
+function relatorioEnvio() {
+  const idioma = idiomaJogo(), obs = {};
+  Object.entries(S.log2.obs).forEach(([id, o]) => {
+    if (!/^G\d/i.test(id) || IGNORAR_ID.test(id) || /_town$/i.test(id)) return;
+    const ar = POR_ID[String(id).toLowerCase()];
+    const lv = ar ? (DADOS_LIVRO[ar.k] || {}) : null;
+    const principal = ar && (lv.id || ar.idLog || "").toLowerCase() === String(id).toLowerCase();
+    const muda = !ar || (principal && ((o.nivel && lv.nivel !== o.nivel) || (idioma === "pt" && o.nome && sa(o.nome) !== sa(lv.pt || "")) || lv.conferir)) || (ar && !lv.id);
+    if (muda) obs[id] = [o.nivel || 0, o.nome || ""];
+  });
+  return { rush: document.querySelector('meta[name="rush-version"]').content, idioma, obs };
+}
+let chaveOk = false;
+if (APP && APP.tokenStatus) APP.tokenStatus().then((r) => { chaveOk = !!(r && r.ok); }).catch(() => {});
+async function enviarAuto(manual) {
+  if (!APP || !APP.reportSend || OV) return;
+  if (!chaveOk) { if (manual) msgEnvio("Configure a chave primeiro."); return; }
+  const r = relatorioEnvio(), n = Object.keys(r.obs).length, assin = JSON.stringify(r.obs);
+  if (!n) { if (manual) msgEnvio("Nada novo: a rota oficial já está igual ao que o seu jogo mostrou."); return; }
+  if (!manual && S.log2.enviado === assin) return;
+  const res = await APP.reportSend(r);
+  if (res && res.ok) { S.log2.enviado = assin; S.log2.ultEnvio = { quando: Date.now(), numero: res.numero, n }; salvar(); msgEnvio("Enviado (pedido #" + res.numero + ", " + n + " áreas). O GitHub aplica sozinho em 1 ou 2 minutos."); }
+  else msgEnvio("Não enviei: " + ((res && res.erro) || "erro"));
+}
+function msgEnvio(t) { S.log2.msgEnvio = t; salvar(); const m = document.getElementById("relMsg"); if (m) m.textContent = t; }
 function relatorioLog() {
   const conf = AREAS.filter((a) => a.confirmado), corr = AREAS.filter((a) => a.confirmado && (a.nivelLivro || a.ptLivro || a.idLog));
   return {
@@ -216,8 +243,8 @@ if (APP && APP.onLog) APP.onLog((d) => {
   if (!d) return;
   if (d.type === "status") { S.log = d; render(); return; }
   if (d.type === "init") { if (d.char) trocarPerfil(d.char, true); if (d.level) P().nivel = d.level; if (d.aid) tratarId(d.aid); salvar(); render(); return; }
-  if (d.type === "hist") { let n = 0; Object.entries(d.obs || {}).forEach(([id, o]) => { S.log2.obs[id] = Object.assign({}, o, { visto: Date.now() }); if (aplicarObs(id, o)) n++; else if (/^G\d/i.test(id) && !IGNORAR_ID.test(id) && !/_town$/i.test(id)) S.log2.novas[id] = o; }); salvar(); render(); return; }
-  if (d.type === "gen") { observarGen(d); tratarId(d.id); return; }
+  if (d.type === "hist") { let n = 0; Object.entries(d.obs || {}).forEach(([id, o]) => { S.log2.obs[id] = Object.assign({}, o, { visto: Date.now() }); if (aplicarObs(id, o)) n++; else if (/^G\d/i.test(id) && !IGNORAR_ID.test(id) && !/_town$/i.test(id)) S.log2.novas[id] = o; }); salvar(); render(); setTimeout(() => enviarAuto(false), 3000); return; }
+  if (d.type === "gen") { observarGen(d); tratarId(d.id); cronometro(d); return; }
   if (d.type === "area") { observarNome(d.name); const ar = POR_NOME[sa(d.name)]; if (ar && !ar.id) entrouEm(ar, "nome"); else if (POR_NOME["cid:" + sa(d.name)]) entrouCidade(POR_NOME["cid:" + sa(d.name)]); return; }
   if (d.type === "pontos") { marcarPontos(d); return; }
   if (d.type === "level") { if (d.char) trocarPerfil(d.char, true); P().nivel = d.level; salvar(); render(); }
@@ -275,6 +302,46 @@ function proximoTexto() {
   return { ar, prox };
 }
 
+
+/* ---------- Cronômetro por ato (pelo horário que o jogo grava no log) ---------- */
+const PAUSA_MAX = 20 * 60 * 1000;     // mais de 20 min sem trocar de área conta como pausa
+function cronometro(d) {
+  const t = d.t || Date.now(), p = P(), k = String(d.id || "").toLowerCase();
+  const ar = /^g_endgame/i.test(k) ? null : POR_ID[k];
+  let ato = /^g_endgame/i.test(k) ? 7 : ar ? ar.ato : (POR_ID["cid:" + k] || 0);
+  if (!ato) return;
+  const c = p.crono || (p.crono = { atos: {}, ult: 0 });
+  if (c.ult && t - c.ult > PAUSA_MAX) Object.values(c.atos).forEach((a) => { if (a.ini && !a.fim) a.pausa = (a.pausa || 0) + (t - c.ult); });
+  c.ult = t;
+  for (let n = 1; n < ato; n++) { const a = c.atos[n]; if (a && a.ini && !a.fim) { a.fim = t; fecharAto(n, a); } }
+  if (ato <= 6 && !c.atos[ato]) c.atos[ato] = { ini: t, pausa: 0 };
+  if (ato === 7 && !c.fimCampanha) { c.fimCampanha = t; }
+  salvar();
+}
+// ato rodando: conta até a última troca de área; só soma o tempo "ao vivo" se a última troca foi há menos de 20 min
+const duracao = (a) => { if (!a || !a.ini) return 0; let fim = a.fim; if (!fim) { const ult = (P().crono || {}).ult || a.ini; fim = Date.now() - ult < PAUSA_MAX ? Date.now() : ult; } return Math.max(0, fim - a.ini - (a.pausa || 0)); };
+function fecharAto(n, a) {
+  const d = duracao(a); S.recordes = S.recordes || {};
+  if (d > 60000 && (!S.recordes[n] || d < S.recordes[n].ms)) { S.recordes[n] = { ms: d, perfil: S.perfil, quando: a.fim }; a.recorde = true; }
+}
+const fmtT = (ms) => { if (!ms) return "-"; const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + "h" : "") + String(m).padStart(h ? 2 : 1, "0") + "m" + String(x).padStart(2, "0") + "s"; };
+function painelCrono() {
+  const c = P().crono, R = S.recordes || {};
+  if (!c || !Object.keys(c.atos).length) return `<div class="painel"><h2>Cronômetro</h2><p class="mute">Começa sozinho quando você entra na primeira área de um ato (pelo horário do log do jogo). Pausas de mais de 20 minutos não contam.</p></div>`;
+  let tot = 0;
+  const linhas = [1, 2, 3, 4, 5, 6].map((n) => { const a = c.atos[n], d = duracao(a); tot += d; const r = R[n]; return `<tr><td>Ato ${n}</td><td>${a ? fmtT(d) + (a.fim ? "" : ' <span class="warn">rodando</span>') : "-"}</td><td>${r ? fmtT(r.ms) + (a && a.recorde ? ' <span class="ok">novo recorde!</span>' : "") : "-"}</td></tr>`; }).join("");
+  return `<div class="painel"><h2>Cronômetro</h2><table><tr><th>Ato</th><th>Este personagem</th><th>Seu recorde</th></tr>${linhas}<tr><td><b>Total</b></td><td><b>${fmtT(tot)}</b></td><td></td></tr></table></div>`;
+}
+
+/* ---------- Resistências por ato ---------- */
+function penalidade(ato) { const t = (D.extra && D.extra.resistencia_penalidade) || {}; return +(t[String(ato)] || 0); }
+function textoResist(ato, chefe) {
+  const pen = penalidade(ato), lim = (D.extra && D.extra.limite) || 75, t = totais();
+  if (!pen) return "";
+  const bonus = { frio: t.res.frio, raio: t.res.raio, fogo: t.res.fogo };
+  const precisa = (b) => Math.max(0, lim - pen - b);
+  return `${chefe ? "Antes do chefe: " : ""}no Ato ${ato} as resistências elementais têm <b>${pen}%</b>. Para chegar em ${lim}% você precisa no equipamento e na árvore de: fogo <b>${precisa(bonus.fogo)}%</b> · frio <b>${precisa(bonus.frio)}%</b> · raio <b>${precisa(bonus.raio)}%</b> (já descontei as recompensas que você pegou). Caos não tem penalidade.`;
+}
 TELAS.rota = () => {
   const p = P(), atoN = S.atoVer || 1, ato = D.atos.find((a) => a.n === atoN);
   if (!D.atos.length) return `<div class="painel">Os dados da rota ainda não foram carregados.</div>`;
@@ -285,6 +352,7 @@ TELAS.rota = () => {
     const nivelAviso = p.nivel && pr.ar.nivel && p.nivel < pr.ar.nivel - 3 ? `<div class="aviso">Você está no nível ${p.nivel} e esta área é nível ${pr.ar.nivel}: cuidado, considere matar mais monstros antes do chefe.</div>` : "";
     h += `<div class="painel"><h2>Agora: ${esc(nomeArea(pr.ar))} <span class="tag">Ato ${pr.ar.ato}</span>${pr.ar.nivel ? `<span class="tag">nível ${pr.ar.nivel}</span>` : ""}</h2>
       <ol>${(pr.ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${nivelAviso}
+      ${textoResist(pr.ar.ato, !!(pr.ar.chefe && (pr.ar.chefe.en || pr.ar.chefe.pt))) ? `<div class="aviso">${textoResist(pr.ar.ato, !!(pr.ar.chefe && (pr.ar.chefe.en || pr.ar.chefe.pt)))}</div>` : ""}
       ${pr.prox ? `<div class="mute">Depois: ${esc(nomeArea(pr.prox))}</div>` : `<div class="ok">Fim da campanha! Próximo passo: o endgame.</div>`}
       <div style="margin-top:8px"><button class="btn" data-a="voltar">◀ Passo anterior</button> <button class="btn pri" data-a="avancar">Próximo passo ▶</button> <span class="mute">(Ctrl+Shift+→ / ← também funcionam no jogo)</span></div></div>`;
   }
@@ -304,7 +372,7 @@ TELAS.rota = () => {
     });
     h += `</ul>`;
   }
-  return h + `</div>`;
+  return h + `</div>` + painelCrono();
 };
 
 TELAS.rec = () => {
@@ -420,9 +488,94 @@ TELAS.filtro = () => {
     <div class="painel"><h3>Bases de arma da sua build</h3>${b && (b.armas || []).length ? `<p class="mute">Pela build importada: ${b.armas.map((a) => esc((ARMAS.find((x) => x[0] === a) || [a, a])[1])).join(", ")}.</p>` : ""}
       <div class="chips">${ARMAS.map(([v, t]) => `<label class="chip"><input type="checkbox" data-a="fltArma" data-v="${v}" ${f.armas.includes(v) ? "checked" : ""}> ${t}</label>`).join("")}</div></div>
     <div class="painel"><button class="btn pri" data-a="fltGo">Gerar e gravar o filtro</button> ${f.ultimo ? `<span class="mute">Último: ${new Date(f.ultimo).toLocaleString("pt-BR")}</span>` : ""}<div id="fltMsg" style="margin-top:8px"></div>
-      <p class="mute">Filtro do NeverSink: licença MIT (github.com/NeverSinkDev/NeverSink-Filter-for-PoE2).</p></div>`;
+      <p class="mute">Filtro do NeverSink: licença MIT (github.com/NeverSinkDev/NeverSink-Filter-for-PoE2).</p></div>` + painelRegex();
 };
+/* ---------- Regex para a busca do vendedor (padrões do poe2.re) ---------- */
+const RX_OPCOES = [["velocidade_10", "Botas com 10% de velocidade"], ["velocidade_15", "Botas com 15% de velocidade"], ["vida", "Vida máxima"], ["res_fogo", "Resistência a fogo"], ["res_frio", "Resistência a frio"], ["res_raio", "Resistência a raio"], ["res_caos", "Resistência a caos"], ["espirito", "Espírito"], ["mana", "Mana"], ["raridade", "Raridade de itens"],
+  ["nivel_feiticos_todos", "+ nível de todos os feitiços"], ["nivel_feiticos_fogo", "+ nível de feitiços de fogo"], ["nivel_feiticos_frio", "+ nível de feitiços de frio"], ["nivel_feiticos_raio", "+ nível de feitiços de raio"], ["nivel_lacaios", "+ nível de lacaios"], ["nivel_corpo_a_corpo", "+ nível de corpo a corpo"], ["nivel_projeteis", "+ nível de projéteis"], ["dano_fisico_arma", "Dano físico na arma"], ["dano_elemental_adicionado", "Dano elemental adicionado"], ["vel_ataque", "Velocidade de ataque"]];
+function RX() { if (!S.rx) S.rx = { idioma: "en", sel: ["velocidade_10", "velocidade_15", "res_fogo", "res_frio", "res_raio"] }; return S.rx; }
+function montarRegex() {
+  const r = RX(), P2 = (D.extra && D.extra.regex && D.extra.regex.padroes) || {}, faltam = [];
+  const partes = r.sel.map((k) => { const p = P2[k]; const v = p && p[r.idioma]; if (!v) faltam.push(k); return v; }).filter(Boolean);
+  return { txt: partes.length ? '"' + partes.join("|") + '"' : "", faltam };
+}
+function painelRegex() {
+  const r = RX(), P2 = (D.extra && D.extra.regex && D.extra.regex.padroes) || {}, m = montarRegex(), lim = (D.extra && D.extra.regex && D.extra.regex.limite) || 250;
+  return `<div class="painel"><h2>Regex para o vendedor</h2>
+    <p>Cole na busca do vendedor (ou do baú): os itens que combinam ficam destacados. Só lê o texto da busca, como digitar à mão.</p>
+    <p>Idioma do jogo: <button class="btn ${r.idioma === "en" ? "on" : ""}" data-a="rxIdioma" data-v="en">Inglês (testado pelo poe2.re)</button> <button class="btn ${r.idioma === "pt" ? "on" : ""}" data-a="rxIdioma" data-v="pt">Português (ainda não testado)</button></p>
+    <div class="chips">${RX_OPCOES.map(([k, t]) => { const tem = P2[k] && P2[k][r.idioma]; return `<label class="chip" style="${tem ? "" : "opacity:.45"}"><input type="checkbox" data-a="rxSel" data-v="${k}" ${r.sel.includes(k) ? "checked" : ""} ${tem ? "" : "disabled"}> ${t}</label>`; }).join("")}</div>
+    <input type="text" readonly id="rxTxt" value="${esc(m.txt)}" style="margin-top:8px">
+    <div style="margin-top:6px"><button class="btn pri" data-a="rxCopiar">Copiar</button> <span class="${m.txt.length > lim ? "bad" : "mute"}">${m.txt.length}/${lim} letras${m.txt.length > lim ? " — grande demais, tire alguma opção" : ""}</span> <span id="rxMsg" class="mute"></span></div>
+    ${r.idioma === "pt" ? '<p class="warn">Os padrões em português saíram do texto do jogo, mas ainda não foram testados. Se algum não destacar nada, me avise qual.</p>' : ""}</div>`;
+}
 function filtroAuto() { const f = FLT(); if (f.auto && f.ultimo && APP && APP.saveFilter && !OV && f.assin !== assinFiltro()) gravarFiltro(true); }
+
+
+/* ---------- Arquivo .build (Planejador de Build do jogo; Mobalytics, poe.ninja) ----------
+   JSON oficial da GGG: name, author, description, ascendancy, passives[], skills[{id, level_interval, support_skills}],
+   inventory_slots[{inventory_id, unique_name, level_interval}]. level_interval = faixa de nível em que vale. */
+const nomeGemaId = (id) => String(id || "").split("/").pop().replace(/^(Skill|Support)Gem/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").trim();
+const faixa = (li) => { const f = Array.isArray(li) ? [+li[0] || 1, +(li[1] != null ? li[1] : 100)] : li != null ? [+li || 1, 100] : [1, 100]; return [Math.max(1, Math.min(100, f[0])), Math.max(1, Math.min(100, f[1]))]; };
+const SLOT_PT = { Weapon1: "Arma", Weapon2: "Arma (mão secundária)", Offhand1: "Mão secundária", BodyArmour1: "Peitoral", Helm1: "Elmo", Gloves1: "Luvas", Boots1: "Botas", Belt1: "Cinto", Ring1: "Anel 1", Ring2: "Anel 2", Amulet1: "Amuleto" };
+function lerArquivoBuild(txt, nomeArq) {
+  let j; try { j = JSON.parse(txt); } catch (e) { throw new Error("O arquivo não é um .build válido."); }
+  if (!j || typeof j !== "object" || (!j.skills && !j.passives)) throw new Error("O arquivo não tem passivas nem habilidades.");
+  const r = { fonte: "build", titulo: String(j.name || nomeArq || "Build").slice(0, 80), autor: j.author ? String(j.author).slice(0, 60) : "", descricao: j.description ? String(j.description).slice(0, 1500) : "",
+    classe: "", asc: j.ascendancy ? String(j.ascendancy).replace(/^.*\//, "").slice(0, 40) : "", nivel: 0, skills: [], fasesGemas: [], fasesArvore: [], armas: [], pontos: 0, arvore: "1_0", unicos: [], passivasId: [] };
+  const sk = (j.skills || []).map((x) => typeof x === "string" ? { id: x } : x).filter((x) => x && x.id).map((x) => ({
+    f: faixa(x.level_interval), nota: x.additional_text ? String(x.additional_text).slice(0, 300) : "",
+    gems: [{ nome: nomeGemaId(x.id), nivel: 0, sup: false }].concat((x.support_skills || []).map((u) => typeof u === "string" ? { id: u } : u).filter((u) => u && u.id).map((u) => ({ nome: nomeGemaId(u.id), nivel: 0, sup: true, f: faixa(u.level_interval) })))
+  }));
+  // fases: os pontos de corte das faixas de nível viram etapas (ex.: 1-30, 31-60, 61-100)
+  const cortes = [...new Set(sk.flatMap((x) => [x.f[0], x.f[1] + 1]).concat([1, 101]))].filter((v) => v >= 1 && v <= 101).sort((a, b) => a - b);
+  for (let i = 0; i < cortes.length - 1; i++) {
+    const a = cortes[i], b = cortes[i + 1] - 1;
+    if (b < a) continue;
+    const lista = sk.filter((x) => x.f[0] <= b && x.f[1] >= a).map((x) => ({ grupo: x.nota, gems: x.gems.filter((g) => !g.f || (g.f[0] <= b && g.f[1] >= a)) }));
+    if (lista.length) r.fasesGemas.push({ titulo: a <= 1 && b >= 100 ? "Build" : "Níveis " + a + "-" + Math.min(100, b), skills: lista });
+  }
+  // junta fases seguidas iguais
+  r.fasesGemas = r.fasesGemas.filter((f, i, A) => !i || JSON.stringify(f.skills) !== JSON.stringify(A[i - 1].skills));
+  r.skills = r.fasesGemas.length ? r.fasesGemas[0].skills : [];
+  const pas = (j.passives || []).map((x) => typeof x === "string" ? { id: x } : x).filter((x) => x && x.id);
+  r.passivasId = pas.map((x) => ({ id: String(x.id), f: faixa(x.level_interval), ws: x.weapon_set || 0 }));
+  const cortesP = [...new Set(r.passivasId.map((x) => x.f[1]).concat([100]))].sort((a, b) => a - b);
+  cortesP.forEach((lim) => { const nos = r.passivasId.filter((x) => x.f[0] <= lim && x.f[1] >= lim).map((x) => x.id); if (nos.length) r.fasesArvore.push({ titulo: "Até o nível " + lim, nos, versao: "1_0", ws: { WeaponSet1: r.passivasId.filter((x) => x.ws === 1).map((x) => x.id), WeaponSet2: r.passivasId.filter((x) => x.ws === 2).map((x) => x.id) }, idTexto: true }); });
+  r.pontos = r.passivasId.length;
+  (j.inventory_slots || []).forEach((x) => { if (x && x.unique_name) r.unicos.push({ slot: SLOT_PT[x.inventory_id] || String(x.inventory_id || ""), nome: String(x.unique_name).replace(/^.*\//, "").slice(0, 60), f: faixa(x.level_interval), nota: x.additional_text ? String(x.additional_text).slice(0, 200) : "" }); });
+  return r;
+}
+/* Nomes das passivas do .build (ids de texto como "strength89") vêm do export oficial da árvore da GGG */
+let ARVORE_TXT = null;
+try { const c = JSON.parse(localStorage.getItem("rushPoe2ArvoreTxt") || "null"); if (c && c.nomes) ARVORE_TXT = c; } catch (e) {}
+async function baixarArvoreTxt() {
+  if (ARVORE_TXT || baixarArvoreTxt.indo) return; baixarArvoreTxt.indo = true;
+  try {
+    const r = await fetch("https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/main/data.json", { cache: "no-store" }); if (!r.ok) throw 0;
+    const t = await r.json(), nomes = {}, asc = {};
+    Object.values(t.nodes || {}).forEach((n) => { if (n && n.id && n.name && (n.isNotable || n.isKeystone || n.ascendancyId)) nomes[n.id] = (n.isKeystone ? "★ " : "") + n.name; });
+    (t.classes || []).forEach((c) => (c.ascendancies || []).forEach((a) => { asc[a.id] = { nome: a.name, classe: c.name }; }));
+    ARVORE_TXT = { nomes, asc }; localStorage.setItem("rushPoe2ArvoreTxt", JSON.stringify({ quando: Date.now(), nomes, asc })); render();
+  } catch (e) {} finally { baixarArvoreTxt.indo = false; }
+}
+function completarClasse(b) {
+  if (!b || b.fonte !== "build" || !ARVORE_TXT || !ARVORE_TXT.asc) return;
+  const a = Object.entries(ARVORE_TXT.asc).find(([id, v]) => id.toLowerCase() === b.asc.toLowerCase() || (v.nome || "").toLowerCase() === b.asc.toLowerCase());
+  if (a) { b.asc = a[1].nome || b.asc; b.classe = String(a[1].classe || "").replace(/\d+$/, ""); }
+}
+async function importarBuildTexto(txt, nome) {
+  const p = P(), m = document.getElementById("pobMsg");
+  try {
+    p.build = lerArquivoBuild(txt, nome); p.faseGemas = 0;
+    await baixarArvoreTxt(); completarClasse(p.build);
+    const f = FLT(); if (!f.ultimo) { f.def = (DEF_CLASSE[p.build.classe] || f.def).slice(); }
+    salvar(); render(); filtroAuto();
+  } catch (x) { if (m) m.textContent = "Não consegui ler: " + (x.message || x); }
+}
+document.addEventListener("change", (e) => { if (e.target && e.target.id === "buildFile" && e.target.files[0]) { const f = e.target.files[0]; f.text().then((t) => importarBuildTexto(t, f.name.replace(/\.(build|json)$/i, ""))); } });
+document.addEventListener("dragover", (e) => { e.preventDefault(); });
+document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /\.(build|json)$/i.test(f.name)) { S.aba = "gemas"; f.text().then((t) => importarBuildTexto(t, f.name.replace(/\.(build|json)$/i, ""))); } });
 
 /* ---------- Path of Building (PoE 2) ---------- */
 async function decodificarPob(txt) {
@@ -442,14 +595,9 @@ async function decodificarPob(txt) {
   const out = await new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
   return out;
 }
-function lerBuild(xml) {
-  const doc = new DOMParser().parseFromString(xml, "text/xml");
-  if (doc.querySelector("parsererror")) throw new Error("Código do Path of Building inválido.");
-  const b = doc.querySelector("Build");
-  const r = { classe: b && b.getAttribute("className"), asc: b && b.getAttribute("ascendClassName"), nivel: b && +b.getAttribute("level"), skills: [], pontos: 0, arvore: "" };
-  const sets = doc.querySelectorAll("Skills SkillSet");
-  const skills = sets.length ? sets[0].querySelectorAll("Skill") : doc.querySelectorAll("Skills Skill");
-  skills.forEach((s) => {
+function lerGemas(sk) {
+  const out = [];
+  sk.querySelectorAll("Skill").forEach((s) => {
     if (s.getAttribute("enabled") === "false") return;
     const gems = [...s.querySelectorAll("Gem")].filter((g) => g.getAttribute("enabled") !== "false").map((g) => {
       const id = (g.getAttribute("skillId") || g.getAttribute("gemId") || "");
@@ -458,16 +606,41 @@ function lerBuild(xml) {
     });
     if (!gems.length) return;
     if (!gems.some((g) => !g.sup)) gems[0].sup = false;
-    r.skills.push({ grupo: s.getAttribute("label") || "", slot: s.getAttribute("slot") || "", gems });
+    out.push({ grupo: s.getAttribute("label") || "", slot: s.getAttribute("slot") || "", gems });
   });
+  return out;
+}
+function lerBuild(xml) {
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Código do Path of Building inválido.");
+  const b = doc.querySelector("Build");
+  const r = { classe: b && b.getAttribute("className"), asc: b && b.getAttribute("ascendClassName"), nivel: b && +b.getAttribute("level"), skills: [], pontos: 0, arvore: "", fasesGemas: [], fasesArvore: [] };
+  // fases das gemas: cada SkillSet do PoB (ex.: "Nível 1-12", "Ato 3", "Endgame")
+  const skRoot = doc.querySelector("Skills");
+  const sets = skRoot ? [...skRoot.querySelectorAll("SkillSet")] : [];
+  if (sets.length) sets.forEach((st, i) => r.fasesGemas.push({ titulo: st.getAttribute("title") || ("Fase " + (i + 1)), id: st.getAttribute("id"), skills: lerGemas(st) }));
+  else if (skRoot) r.fasesGemas.push({ titulo: "Build", id: "1", skills: lerGemas(skRoot) });
+  const ativoSk = skRoot && skRoot.getAttribute("activeSkillSet");
+  const fa = r.fasesGemas.find((f) => f.id === ativoSk) || r.fasesGemas[0];
+  r.skills = fa ? fa.skills : [];
+  r.faseGemasAtiva = fa ? r.fasesGemas.indexOf(fa) : 0;
   // armas equipadas (para sugerir as bases no filtro)
   const itens = {}; doc.querySelectorAll("Items Item").forEach((it) => { itens[it.getAttribute("id")] = it.textContent || ""; });
   const set = doc.querySelector("Items ItemSet");
   const slots = set ? [...set.querySelectorAll("Slot")] : [];
   r.armas = [];
   slots.forEach((sl) => { if (/^Weapon [12]$/.test(sl.getAttribute("name") || "")) { const t = itens[sl.getAttribute("itemId")]; if (t) classesDaArma(t).forEach((c) => { if (!r.armas.includes(c)) r.armas.push(c); }); } });
-  const spec = doc.querySelector("Tree Spec");
-  if (spec) { r.pontos = (spec.getAttribute("nodes") || "").split(",").filter(Boolean).length; r.arvore = spec.getAttribute("treeVersion") || ""; }
+  // fases da árvore: cada Spec do PoB
+  const tree = doc.querySelector("Tree");
+  const specs = tree ? [...tree.querySelectorAll("Spec")] : [];
+  specs.forEach((sp, i) => {
+    const nos = (sp.getAttribute("nodes") || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const ws = {}; ["WeaponSet1", "WeaponSet2"].forEach((w) => { const el = sp.querySelector(w); if (el) ws[w] = (el.getAttribute("nodes") || "").split(",").filter(Boolean); });
+    r.fasesArvore.push({ titulo: sp.getAttribute("title") || ("Árvore " + (i + 1)), nos, versao: sp.getAttribute("treeVersion") || "", ws });
+  });
+  const ativa = tree && +tree.getAttribute("activeSpec");
+  const sp = r.fasesArvore[(ativa || 1) - 1] || r.fasesArvore[0];
+  if (sp) { r.pontos = sp.nos.length; r.arvore = sp.versao; }
   return r;
 }
 function jewellerPara(n) {
@@ -487,9 +660,11 @@ function nivelGemaMax(nv) {
 TELAS.gemas = () => {
   const p = P(), b = p.build, G = D.gemas || {};
   let h = `<div class="grid2"><div class="painel"><h2>Importar build do Path of Building (PoE 2)</h2>
-    <p class="mute">Cole o código ou um link do pobb.in. Use o Path of Building do PoE 2 versão 0.25 ou mais nova (a primeira com a versão 1.0 do jogo).</p>
+    <p class="mute">Cole o código ou um link do pobb.in (Path of Building do PoE 2, versão 0.25 ou mais nova), <b>ou</b> use o arquivo <b>.build</b> que o Mobalytics e o poe.ninja deixam baixar (é o arquivo do Planejador de Build do jogo).</p>
     <textarea id="pobTxt" placeholder="Código ou link do pobb.in"></textarea>
-    <div style="margin-top:6px"><button class="btn pri" data-a="pob">Importar</button> <span id="pobMsg" class="mute"></span></div></div>`;
+    <div style="margin-top:6px"><button class="btn pri" data-a="pob">Importar</button> <button class="btn" data-a="buildArq">Abrir arquivo .build</button> <span id="pobMsg" class="mute"></span></div>
+    <p class="mute">Você também pode arrastar o arquivo .build para dentro do programa. Se quiser ver a build dentro do jogo, coloque o mesmo arquivo em Documentos\\My Games\\Path of Exile 2\\BuildPlanner.</p>
+    <input type="file" id="buildFile" accept=".build,.json" style="display:none"></div>`;
   const nv = nivelGemaMax(p.nivel);
   h += `<div class="painel"><h2>Plano de gemas</h2>
     ${p.nivel ? `<p>Seu nível: <b>${p.nivel}</b>.${nv && nv.max ? ` Você já pode usar gemas até o nível <b>${nv.max}</b>.` : ""}${nv && nv.prox ? ` No nível ${nv.prox[1]} libera gema nível ${nv.prox[0]}: corte ou suba suas gemas com uma gema bruta desse nível.` : ""}</p>` : `<p class="mute">O nível aparece sozinho quando o programa lê o log do jogo.</p>`}
@@ -499,20 +674,57 @@ TELAS.gemas = () => {
       ${(G.dicas || []).map((d) => `<li>${esc(d)}</li>`).join("")}
     </ul>${G.espirito ? `<p class="mute">Espírito: ${esc(G.espirito)}</p>` : ""}</div></div>`;
   if (b) {
+    const fases = b.fasesGemas && b.fasesGemas.length ? b.fasesGemas : [{ titulo: "Build", skills: b.skills }];
+    const fi = Math.min(p.faseGemas != null ? p.faseGemas : (b.faseGemasAtiva || 0), fases.length - 1), fase = fases[fi];
     h += `<div class="painel"><h2>${esc(b.asc || b.classe || "Build")}${b.nivel ? ` <span class="tag">nível ${b.nivel} no PoB</span>` : ""}${b.arvore ? ` <span class="tag">árvore ${esc(b.arvore)}</span>` : ""}</h2>
       ${b.arvore && !/^1/.test(b.arvore) ? `<div class="aviso">Esta build usa a árvore ${esc(b.arvore)}, anterior à 1.0. Pode ter passivas e gemas que mudaram.</div>` : ""}
-      ${b.pontos ? `<p>Passivas marcadas na árvore: <b>${b.pontos}</b>. A campanha completa dá <b>${totais().pontosMax || 24}</b> pontos extras de conjunto de armas, além dos pontos por nível.</p>` : ""}
-      <table><tr><th>Habilidade</th><th>Suportes</th><th>Encaixes</th></tr>`;
-    b.skills.forEach((s) => {
+      ${b.fonte === "build" ? `<p class="mute">Arquivo .build: ${esc(b.titulo)}${b.autor ? " · por " + esc(b.autor) : ""}</p>${b.descricao ? `<details><summary>Notas do autor</summary><p style="white-space:pre-wrap">${esc(b.descricao)}</p></details>` : ""}` : ""}
+      ${(b.unicos || []).length ? `<p>Únicos sugeridos: ${b.unicos.map((u) => `<span class="gema">${esc(u.slot)}: <b>${esc(u.nome)}</b>${u.f && (u.f[0] > 1 || u.f[1] < 100) ? " (nível " + u.f[0] + "-" + u.f[1] + ")" : ""}</span>`).join(" ")}</p>` : ""}
+      ${fases.length > 1 ? `<p>Fase das gemas: ${fases.map((f, i) => `<button class="btn ${i === fi ? "on" : ""}" data-a="faseG" data-i="${i}">${esc(f.titulo)}</button>`).join(" ")}</p>` : ""}
+      <table><tr><th>Habilidade</th><th>Suportes</th><th>Encaixes</th><th>Nível da gema</th></tr>`;
+    fase.skills.forEach((s) => {
       const ativa = s.gems.filter((g) => !g.sup), sup = s.gems.filter((g) => g.sup);
+      const req = ativa.map((g) => nivelPersonagemPara(g.nivel)).filter(Boolean);
       h += `<tr><td>${ativa.map((g) => `<span class="gema ativa">${esc(g.nome)}${g.nivel ? " " + g.nivel : ""}</span>`).join("")}${s.grupo ? `<div class="mute">${esc(s.grupo)}</div>` : ""}</td>
         <td>${sup.map((g) => `<span class="gema sup">${esc(g.nome)}</span>`).join("") || '<span class="mute">nenhum</span>'}</td>
-        <td>${sup.length ? esc(jewellerPara(sup.length)) : ""}</td></tr>`;
+        <td>${sup.length ? esc(jewellerPara(sup.length + 0)) : ""}${s.grupo && b.fonte === "build" ? "" : ""}</td>
+        <td>${ativa.length && ativa[0].nivel ? `nível ${ativa[0].nivel}${req.length ? `<div class="mute">a partir do nível ${req[0]} do personagem${p.nivel && p.nivel < req[0] ? "" : p.nivel ? ' <span class="ok">✓ já dá</span>' : ""}</div>` : ""}` : ""}</td></tr>`;
     });
     h += `</table></div>`;
+    if ((b.fasesArvore || []).length) {
+      h += `<div class="painel"><h2>Árvore de passivas por fase</h2><table><tr><th>Fase</th><th>Passivas</th><th>Mudança</th><th>Conjuntos de armas</th></tr>`;
+      b.fasesArvore.forEach((f, i) => {
+        const ant = i ? new Set(b.fasesArvore[i - 1].nos) : null, at = new Set(f.nos);
+        const mais = ant ? f.nos.filter((x) => !ant.has(x)) : [], menos = ant ? [...ant].filter((x) => !at.has(x)) : [];
+        const nomesMais = mais.map(nomeNo).filter(Boolean);
+        h += `<tr><td>${esc(f.titulo)}</td><td>${f.nos.length}</td><td>${ant ? `+${mais.length}${menos.length ? " / −" + menos.length + " (tirar)" : ""}${nomesMais.length ? `<div class="mute">${nomesMais.slice(0, 12).map(esc).join(", ")}${nomesMais.length > 12 ? "…" : ""}</div>` : ""}` : "início"}</td>
+          <td>${f.ws && (f.ws.WeaponSet1 || f.ws.WeaponSet2) ? `I: ${(f.ws.WeaponSet1 || []).length} · II: ${(f.ws.WeaponSet2 || []).length}` : "-"}</td></tr>`;
+      });
+      h += `</table><p class="mute">${(b.fonte === "build" ? ARVORE_TXT : ARVORE) ? "Mostro os nomes das passivas notáveis, keystones (★) e de ascendência que entram em cada fase." : "Baixando os nomes das passivas (árvore 1.0)..."}</p></div>`;
+      if (b.fonte === "build") { if (!ARVORE_TXT) setTimeout(baixarArvoreTxt, 50); } else if (!ARVORE) setTimeout(baixarArvore, 50);
+    }
   }
   return h;
 };
+let ARVORE = null;     // id da passiva -> nome (dados da árvore 1.0 do Path of Building, licença MIT)
+const ARVORE_URL = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/TreeData/1_0/tree.json";
+try { const c = JSON.parse(localStorage.getItem("rushPoe2Arvore") || "null"); if (c && c.nomes) ARVORE = c.nomes; } catch (e) {}
+async function baixarArvore() {
+  if (ARVORE || baixarArvore.indo) return; baixarArvore.indo = true;
+  try {
+    const r = await fetch(ARVORE_URL, { cache: "no-store" }); if (!r.ok) throw 0;
+    const t = await r.json(), nomes = {};
+    Object.entries(t.nodes || {}).forEach(([id, n]) => { if (n && n.name && (n.isNotable || n.isKeystone || n.ascendancyName)) nomes[id] = (n.isKeystone ? "★ " : "") + n.name + (n.ascendancyName ? " (ascendência)" : ""); });
+    ARVORE = nomes; localStorage.setItem("rushPoe2Arvore", JSON.stringify({ quando: Date.now(), nomes })); render();
+  } catch (e) {} finally { baixarArvore.indo = false; }
+}
+function nomeNo(id) { if (ARVORE_TXT && ARVORE_TXT.nomes[id]) return ARVORE_TXT.nomes[id]; return ARVORE && ARVORE[id] ? ARVORE[id] : null; }
+function nivelPersonagemPara(nivelGema) {
+  const t = D.gemas && D.gemas.nivel_gema_por_nivel_personagem;
+  if (!Array.isArray(t) || !nivelGema) return null;
+  const linha = t.filter(([g]) => g >= nivelGema).sort((x, y) => x[0] - y[0])[0];
+  return linha ? linha[1] : null;
+}
 
 TELAS.cfg = () => {
   const lg = S.log || {};
@@ -521,8 +733,14 @@ TELAS.cfg = () => {
     <button class="btn" data-a="log">Escolher o Client.txt</button>
     <p class="mute">O programa só lê esse arquivo. Não aperta teclas no jogo, não lê a memória do jogo e não muda arquivos do jogo.</p></div>
     <div class="painel"><h2>Confirmação pelo log</h2>${(() => { const r = relatorioLog(); return `<p>Áreas confirmadas pelo seu jogo: <b>${r.confirmadas}/${r.total}</b>${r.corrigidas.length ? ` · corrigidas sozinhas: <b>${r.corrigidas.length}</b>` : ""}${Object.keys(r.nao_conhecidas).length ? ` · <span class="warn">áreas que a rota não tem: ${Object.keys(r.nao_conhecidas).length}</span>` : ""}</p>`; })()}
-    <p class="mute">Toda vez que você entra numa área, o programa confere o código, o nível e o nome em português gravados pelo jogo e corrige a rota sozinho neste PC. Para a correção valer para todo mundo, copie o relatório e me mande.</p>
-    <button class="btn" data-a="logRel">Copiar relatório</button> <span id="relMsg" class="mute"></span></div>
+    <p class="mute">Toda vez que você entra numa área, o programa confere o código, o nível e o nome em português gravados pelo jogo e corrige a rota sozinho neste PC.</p>
+    <h3>Envio automático para corrigir a rota oficial</h3>
+    <p>${chaveOk ? '<span class="ok">Chave configurada.</span> Ao abrir o programa, se tiver correção nova, ela vai sozinha para o GitHub, que corrige a rota e publica.' : '<span class="warn">Sem chave.</span> Sem ela, nada é enviado: as correções ficam só neste PC.'}</p>
+    ${S.log2.ultEnvio ? `<p class="mute">Último envio: pedido #${S.log2.ultEnvio.numero}, ${S.log2.ultEnvio.n} áreas, ${new Date(S.log2.ultEnvio.quando).toLocaleString("pt-BR")}</p>` : ""}
+    <input type="password" id="chave" placeholder="Cole aqui a chave do GitHub (github_pat_...)" autocomplete="off">
+    <div style="margin-top:6px"><button class="btn" data-a="chaveSalvar">Guardar chave</button> <button class="btn" data-a="chaveTirar">Tirar a chave</button> <button class="btn pri" data-a="logEnv">Enviar agora</button> <button class="btn" data-a="logRel">Copiar relatório</button></div>
+    <div id="relMsg" class="mute" style="margin-top:6px">${esc(S.log2.msgEnvio || "")}</div>
+    <p class="mute">A chave fica guardada só neste PC, criptografada pelo Windows, e nunca aparece de novo na tela. Ela deve ter só a permissão "Issues" no repositório Rush-PoE2.</p></div>
     <div class="painel"><h2>Overlay</h2><p>Mostra a área atual e os passos por cima do jogo (use o jogo em modo janela sem bordas).</p>
     <button class="btn" data-a="ov">Abrir / fechar overlay</button> <span class="mute">Ctrl+Shift+O · Ctrl+Shift+T deixa o clique atravessar</span></div>
     <div class="painel"><h2>Personagens</h2><p>Cada personagem tem o seu progresso. O programa troca sozinho pelo nome que aparece no log.</p>
@@ -549,11 +767,20 @@ document.addEventListener("click", async (e) => {
   if (a === "zerar" && confirm("Zerar o progresso de " + S.perfil + "?")) { S.perfis[S.perfil] = novoPerfil(); salvar(); render(); }
   if (a === "atualizar" && APP) { const m = document.getElementById("updMsg"); m.textContent = "Procurando..."; const r = await APP.checkUpdate(); m.textContent = r && r.ok ? (r.nova ? "Atualizado para " + r.version + ". Feche e abra o programa." : "Você já tem a versão mais nova.") : "Não consegui verificar agora."; }
   if (a === "fltGo") gravarFiltro(false);
+  if (a === "rxIdioma") { RX().idioma = el.dataset.v; salvar(); render(); }
+  if (a === "rxCopiar") { const t = document.getElementById("rxTxt").value; try { await navigator.clipboard.writeText(t); } catch (x) { const i = document.getElementById("rxTxt"); i.select(); document.execCommand("copy"); } document.getElementById("rxMsg").textContent = "Copiado."; }
+  if (a === "buildArq") document.getElementById("buildFile").click();
+  if (a === "faseG") { p.faseGemas = +el.dataset.i; salvar(); render(); }
+  if (a === "chaveSalvar") { const r = await APP.tokenSet(document.getElementById("chave").value); document.getElementById("chave").value = ""; if (r && r.ok) { chaveOk = true; msgEnvio("Chave guardada."); render(); } else msgEnvio((r && r.erro) || "Não consegui guardar."); }
+  if (a === "chaveTirar") { await APP.tokenClear(); chaveOk = false; msgEnvio("Chave removida. Nada mais é enviado."); render(); }
+  if (a === "logEnv") enviarAuto(true);
   if (a === "logRel") { const t = JSON.stringify(relatorioLog(), null, 1); try { await navigator.clipboard.writeText(t); document.getElementById("relMsg").textContent = "Copiado. Cole na conversa com o Claude."; } catch (x) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); document.getElementById("relMsg").textContent = "Copiado."; } }
   if (a === "pob") {
     const m = document.getElementById("pobMsg"); m.textContent = "Lendo...";
     try {
-      p.build = lerBuild(await decodificarPob(document.getElementById("pobTxt").value));
+      const bruto = document.getElementById("pobTxt").value.trim();
+      if (bruto.startsWith("{")) { await importarBuildTexto(bruto, "Build"); return; }
+      p.build = lerBuild(await decodificarPob(bruto));
       const f = FLT(); if (!f.ultimo) { f.armas = (p.build.armas || []).slice(); f.def = (DEF_CLASSE[p.build.classe] || f.def).slice(); }
       salvar(); render(); filtroAuto();
     }
@@ -565,25 +792,38 @@ document.addEventListener("change", (e) => {
   if (a === "feito") { p.feitos[el.dataset.k] = el.checked; salvar(); render(); }
   if (a === "rec") { p.rec[el.dataset.id] = el.checked; if (el.checked) delete p.recProv[el.dataset.id]; salvar(); render(); }
   if (a === "prov") { p.prov[el.dataset.i] = el.checked; salvar(); render(); }
+  if (a === "rxSel") { const l = RX().sel, v = el.dataset.v, i = l.indexOf(v); if (el.checked && i < 0) l.push(v); if (!el.checked && i >= 0) l.splice(i, 1); salvar(); render(); }
   if (a === "flt") { FLT()[el.dataset.k] = el.checked; salvar(); filtroAuto(); }
   if (a === "fltNivel") { FLT().nivel = el.value; salvar(); filtroAuto(); }
   if (a === "fltDef" || a === "fltArma") { const lista = a === "fltDef" ? FLT().def : FLT().armas, v = el.dataset.v, i = lista.indexOf(v); if (el.checked && i < 0) lista.push(v); if (!el.checked && i >= 0) lista.splice(i, 1); salvar(); filtroAuto(); }
 });
 /* Aviso de programa novo (quando a página nova precisa de um .exe mais novo) */
-const EXE_MIN = "0.2.0";
+const EXE_MIN = "0.3.0";
 function exeVelho() { if (!APP || !APP.appVersion) return false; const a = String(APP.appVersion()).split(".").map(Number), b = EXE_MIN.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); } return false; }
 function bannerExe() {
   if (OV || !exeVelho() || document.getElementById("exeBan")) return;
   const d = document.createElement("div"); d.id = "exeBan"; d.className = "aviso"; d.style.margin = "10px 14px";
-  d.innerHTML = 'Tem um programa novo do Rush PoE 2 (' + EXE_MIN + '): ele lê o histórico do Client.txt e confirma todas as áreas que você já jogou. <button class="btn pri" id="exeGo">Instalar agora</button> <span id="exeMsg" class="mute"></span>';
+  d.innerHTML = 'Tem um programa novo do Rush PoE 2 (' + EXE_MIN + '): daqui para frente ele se atualiza sozinho e envia as correções da rota (se você configurar a chave). <button class="btn pri" id="exeGo">Instalar agora</button> <span id="exeMsg" class="mute"></span>';
   document.body.insertBefore(d, document.getElementById("main"));
   document.getElementById("exeGo").onclick = async () => {
     const m = document.getElementById("exeMsg"); m.textContent = "Baixando...";
     if (APP.onInstProg) APP.onInstProg((p) => { m.textContent = "Baixando " + Math.round(p.got / 1048576) + " MB" + (p.total ? " de " + Math.round(p.total / 1048576) : "") + "..."; });
-    const r = await APP.installUpdate(); m.textContent = r && r.ok ? "Abrindo o instalador..." : "Não consegui baixar: " + ((r && r.erro) || "") + ". Baixe pelo GitHub (Releases).";
+    const r = await APP.installUpdate(true); m.textContent = r && r.ok ? "Abrindo o instalador..." : "Não consegui baixar: " + ((r && r.erro) || "") + ". Baixe pelo GitHub (Releases).";
   };
 }
 setTimeout(bannerExe, 500);
+/* Atualização sem clicar: baixa e instala em silêncio (no máximo uma tentativa a cada 6 horas) */
+setTimeout(async () => {
+  if (OV || !exeVelho() || !APP || !APP.installUpdate) return;
+  const ult = +(localStorage.getItem("rushPoe2Inst") || 0);
+  if (Date.now() - ult < 6 * 3600 * 1000) return;
+  localStorage.setItem("rushPoe2Inst", String(Date.now()));
+  const m = () => document.getElementById("exeMsg");
+  if (m()) m().textContent = "Atualizando sozinho...";
+  if (APP.onInstProg) APP.onInstProg((p) => { if (m()) m().textContent = "Atualizando sozinho: " + Math.round(p.got / 1048576) + " MB" + (p.total ? " de " + Math.round(p.total / 1048576) : "") + "..."; });
+  const r = await APP.installUpdate(true);
+  if (m()) m().textContent = r && r.ok ? "Instalando... o programa fecha e abre de novo sozinho." : "Não consegui atualizar sozinho agora. Use o botão Instalar agora.";
+}, 4000);
 if (APP && APP.onPageUpdated) APP.onPageUpdated((r) => { if (r && r.nova) { const m = document.getElementById("updMsg"); if (m) m.textContent = "Versão " + r.version + " baixada. Feche e abra o programa."; } });
 
 /* ---------- Overlay ---------- */
@@ -594,12 +834,14 @@ function renderOv() {
   o.innerHTML = `<div class="t">${esc(nomeArea(pr.ar))} <span class="pe">Ato ${pr.ar.ato}${pr.ar.nivel ? " · nv " + pr.ar.nivel : ""}${p.nivel ? " · você " + p.nivel : ""}</span></div>
     <ol>${(pr.ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
     ${pr.ar.recompensa ? `<div class="warn">★ ${esc(pr.ar.recompensa)}</div>` : ""}
+    ${pr.ar.chefe && (pr.ar.chefe.en || pr.ar.chefe.pt) && penalidade(pr.ar.ato) ? `<div class="warn">Chefe aqui · resistências ${penalidade(pr.ar.ato)}% neste ato</div>` : ""}
     ${pend.length ? `<div class="bad">Falta neste ato: ${pend.map((r) => esc(r.valor)).join(" · ")}</div>` : ""}
     ${textoAviso() ? `<div class="bad">⚠ ${esc(textoAviso())}</div>` : ""}
     ${pr.prox ? `<div class="pe">Depois: ${esc(nomeArea(pr.prox))}</div>` : ""}
+    ${p.crono && p.crono.atos[pr.ar.ato] ? `<div class="pe">⏱ Ato ${pr.ar.ato}: ${fmtT(duracao(p.crono.atos[pr.ar.ato]))}${S.recordes && S.recordes[pr.ar.ato] ? " · recorde " + fmtT(S.recordes[pr.ar.ato].ms) : ""}</div>` : ""}
     <div style="margin-top:4px"><button class="btn" data-a="voltar">◀</button> <button class="btn" data-a="avancar">▶</button></div>`;
 }
-if (OV) document.body.classList.add("ov");
+if (OV) { document.body.classList.add("ov"); setInterval(renderOv, 5000); }
 if (APP && APP.status) APP.status().then((s) => { S.log = s; render(); }).catch(() => {});
 render();
 </script>

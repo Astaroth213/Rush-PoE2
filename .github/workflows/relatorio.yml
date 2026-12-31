@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: Aplicar o relatório na rota (trava 2: só nível, nome e código de áreas que já existem)
+      - name: "Aplicar o relatório na rota (trava 2: só nível, nome e código de áreas que já existem)"
         id: ap
         env:
           CORPO: ${{ github.event.issue.body }}

@@ -1,225 +1,224 @@
 {
-  "jeweller": [
-    {
-      "orbe": "Lesser Jeweller's Orb",
-      "pt": null,
-      "encaixes": 3
-    },
-    {
-      "orbe": "Greater Jeweller's Orb",
-      "pt": null,
-      "encaixes": 4
-    },
-    {
-      "orbe": "Perfect Jeweller's Orb",
-      "pt": null,
-      "encaixes": 5
-    }
+ "jeweller": [
+  {
+   "orbe": "Lesser Jeweller's Orb",
+   "pt": null,
+   "encaixes": 3
+  },
+  {
+   "orbe": "Greater Jeweller's Orb",
+   "pt": null,
+   "encaixes": 4
+  },
+  {
+   "orbe": "Perfect Jeweller's Orb",
+   "pt": null,
+   "encaixes": 5
+  }
+ ],
+ "encaixes_iniciais": 2,
+ "encaixes_ativos": 9,
+ "nivel_gema_por_nivel_personagem": [
+  [
+   1,
+   1
   ],
-  "encaixes_iniciais": 2,
-  "encaixes_ativos": 9,
-  "nivel_gema_por_nivel_personagem": null,
-  "conferir_nivel_gema": true,
-  "tabela_candidata_nao_verificada": [
-    [
-      1,
-      1
-    ],
-    [
-      2,
-      3
-    ],
-    [
-      3,
-      6
-    ],
-    [
-      4,
-      10
-    ],
-    [
-      5,
-      14
-    ],
-    [
-      6,
-      18
-    ],
-    [
-      7,
-      22
-    ],
-    [
-      8,
-      26
-    ],
-    [
-      9,
-      31
-    ],
-    [
-      10,
-      36
-    ],
-    [
-      11,
-      41
-    ],
-    [
-      12,
-      46
-    ],
-    [
-      13,
-      52
-    ],
-    [
-      14,
-      58
-    ],
-    [
-      15,
-      64
-    ],
-    [
-      16,
-      66
-    ],
-    [
-      17,
-      72
-    ],
-    [
-      18,
-      78
-    ],
-    [
-      19,
-      84
-    ],
-    [
-      20,
-      90
-    ]
+  [
+   2,
+   3
   ],
-  "uncut_skill_nivel_item": [
-    [
-      1,
-      1
-    ],
-    [
-      2,
-      4
-    ],
-    [
-      3,
-      7
-    ],
-    [
-      4,
-      11
-    ],
-    [
-      5,
-      15
-    ],
-    [
-      6,
-      19
-    ],
-    [
-      7,
-      23
-    ],
-    [
-      8,
-      27
-    ],
-    [
-      9,
-      32
-    ],
-    [
-      10,
-      37
-    ],
-    [
-      11,
-      42
-    ],
-    [
-      12,
-      47
-    ],
-    [
-      13,
-      53
-    ],
-    [
-      14,
-      59
-    ],
-    [
-      15,
-      62
-    ],
-    [
-      16,
-      62
-    ],
-    [
-      17,
-      62
-    ],
-    [
-      18,
-      62
-    ],
-    [
-      19,
-      62
-    ],
-    [
-      20,
-      62
-    ]
+  [
+   3,
+   6
   ],
-  "suporte_tiers": [
-    {
-      "tier": 1,
-      "nivel_bruta": 1,
-      "nivel_item": 1
-    },
-    {
-      "tier": 2,
-      "nivel_bruta": 2,
-      "nivel_item": 16
-    },
-    {
-      "tier": 3,
-      "nivel_bruta": 3,
-      "nivel_item": 33
-    },
-    {
-      "tier": 4,
-      "nivel_bruta": 4,
-      "nivel_item": 45
-    },
-    {
-      "tier": 5,
-      "nivel_bruta": 5,
-      "nivel_item": 55
-    }
+  [
+   4,
+   10
   ],
-  "conferir_tiers": true,
-  "espirito": "Espírito é um recurso fixo (100 vindo da campanha) que as gemas de Espírito, auras/buffs permanentes e minions reservam enquanto ficam ativos. Gema de Espírito vem de Uncut Spirit Gem.",
-  "dicas": [
-    "Hooded One desfaz gemas de habilidade e de suporte por ouro, devolvendo uma gema bruta do mesmo nível (1.0)",
-    "Toda habilidade começa com 2 encaixes de suporte; os Jeweller's Orbs aumentam até 5",
-    "Uma gema bruta de nível N cria uma gema nova ou sobe uma gema existente até o nível N",
-    "The Blighted (Ato 5) dá uma gema bruta de nível 14",
-    "Em 1.0 cajados dão até +4 em gemas de feitiço e varinhas até +3 (prefixo)"
+  [
+   5,
+   14
   ],
-  "uncut_por_area": "A gema bruta de habilidade de nível N só cai em área com nível igual ou maior ao nível de item da tabela (ex.: nível 10 a partir de área 37; nível 14 a partir de 59; 15-20 a partir de 62, já nos mapas). Suporte: tier 2 a partir de área 16, tier 3 de 33, tier 4 de 45, tier 5 de 55.",
-  "fonte": "poe2db (Uncut Skill/Support Gems, consulta 12/2026); mobalytics; conquestcapped notas 1.0"
+  [
+   6,
+   18
+  ],
+  [
+   7,
+   22
+  ],
+  [
+   8,
+   26
+  ],
+  [
+   9,
+   31
+  ],
+  [
+   10,
+   36
+  ],
+  [
+   11,
+   41
+  ],
+  [
+   12,
+   46
+  ],
+  [
+   13,
+   52
+  ],
+  [
+   14,
+   58
+  ],
+  [
+   15,
+   64
+  ],
+  [
+   16,
+   66
+  ],
+  [
+   17,
+   72
+  ],
+  [
+   18,
+   78
+  ],
+  [
+   19,
+   84
+  ],
+  [
+   20,
+   90
+  ]
+ ],
+ "conferir_nivel_gema": true,
+ "uncut_skill_nivel_item": [
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   4
+  ],
+  [
+   3,
+   7
+  ],
+  [
+   4,
+   11
+  ],
+  [
+   5,
+   15
+  ],
+  [
+   6,
+   19
+  ],
+  [
+   7,
+   23
+  ],
+  [
+   8,
+   27
+  ],
+  [
+   9,
+   32
+  ],
+  [
+   10,
+   37
+  ],
+  [
+   11,
+   42
+  ],
+  [
+   12,
+   47
+  ],
+  [
+   13,
+   53
+  ],
+  [
+   14,
+   59
+  ],
+  [
+   15,
+   62
+  ],
+  [
+   16,
+   62
+  ],
+  [
+   17,
+   62
+  ],
+  [
+   18,
+   62
+  ],
+  [
+   19,
+   62
+  ],
+  [
+   20,
+   62
+  ]
+ ],
+ "suporte_tiers": [
+  {
+   "tier": 1,
+   "nivel_bruta": 1,
+   "nivel_item": 1
+  },
+  {
+   "tier": 2,
+   "nivel_bruta": 2,
+   "nivel_item": 16
+  },
+  {
+   "tier": 3,
+   "nivel_bruta": 3,
+   "nivel_item": 33
+  },
+  {
+   "tier": 4,
+   "nivel_bruta": 4,
+   "nivel_item": 45
+  },
+  {
+   "tier": 5,
+   "nivel_bruta": 5,
+   "nivel_item": 55
+  }
+ ],
+ "conferir_tiers": true,
+ "espirito": "Espírito é um recurso fixo (100 vindo da campanha) que as gemas de Espírito, auras/buffs permanentes e minions reservam enquanto ficam ativos. Gema de Espírito vem de Uncut Spirit Gem.",
+ "dicas": [
+  "Hooded One desfaz gemas de habilidade e de suporte por ouro, devolvendo uma gema bruta do mesmo nível (1.0)",
+  "Toda habilidade começa com 2 encaixes de suporte; os Jeweller's Orbs aumentam até 5",
+  "Uma gema bruta de nível N cria uma gema nova ou sobe uma gema existente até o nível N",
+  "The Blighted (Ato 5) dá uma gema bruta de nível 14",
+  "Em 1.0 cajados dão até +4 em gemas de feitiço e varinhas até +3 (prefixo)"
+ ],
+ "uncut_por_area": "A gema bruta de habilidade de nível N só cai em área com nível igual ou maior ao nível de item da tabela (ex.: nível 10 a partir de área 37; nível 14 a partir de 59; 15-20 a partir de 62, já nos mapas). Suporte: tier 2 a partir de área 16, tier 3 de 33, tier 4 de 45, tier 5 de 55.",
+ "fonte": "poe2db (Uncut Skill/Support Gems, consulta 12/2026); mobalytics; conquestcapped notas 1.0"
 }

@@ -1,0 +1,175 @@
+{
+ "resistencia_penalidade": {
+  "1": 0,
+  "2": -10,
+  "3": -20,
+  "4": -30,
+  "5": -40,
+  "6": -50,
+  "7": -60
+ },
+ "limite": 75,
+ "regex": {
+  "limite": 250,
+  "padroes": {
+   "velocidade_10": {
+    "en": "10% i.+mov",
+    "pt": "movimento aumentada em 10%",
+    "conferir_pt": true
+   },
+   "velocidade_15": {
+    "en": "15% i.+mov",
+    "pt": "movimento aumentada em 15%",
+    "conferir_pt": true
+   },
+   "velocidade_10_ou_15": {
+    "en": "(10|15)% i.+mov",
+    "pt": "movimento aumentada em 1[05]%",
+    "conferir_pt": true
+   },
+   "velocidade_qualquer": {
+    "en": "\\d+% i.+mov",
+    "pt": "velocidade de movimento aumentada",
+    "conferir_pt": true
+   },
+   "res_fogo": {
+    "en": "fi.+res",
+    "pt": "resist.ncia a dano de fogo",
+    "conferir_pt": true
+   },
+   "res_frio": {
+    "en": "co.+res",
+    "pt": "resist.ncia a dano de frio",
+    "conferir_pt": true
+   },
+   "res_raio": {
+    "en": "li.+res",
+    "pt": "resist.ncia a dano el.trico",
+    "conferir_pt": true
+   },
+   "res_caos": {
+    "en": "ch.+res",
+    "pt": null,
+    "conferir_pt": true
+   },
+   "res_varias_exemplo": {
+    "en": "(fi|co|li).+res",
+    "pt": "dano (de fogo|de frio|el.trico)",
+    "conferir_pt": true
+   },
+   "res_todas": {
+    "en": "resi",
+    "pt": "resist.ncia",
+    "conferir_pt": true
+   },
+   "vida": {
+    "en": "\\d.+m life",
+    "pt": "de vida m.xima",
+    "conferir_pt": true
+   },
+   "mana": {
+    "en": "\\d.+mana",
+    "pt": null,
+    "conferir_pt": true
+   },
+   "espirito": {
+    "en": "spiri",
+    "pt": "esp.rito",
+    "conferir_pt": true
+   },
+   "raridade": {
+    "en": "d rari",
+    "pt": "raridade de itens",
+    "conferir_pt": true
+   },
+   "nivel_todas_habilidades": {
+    "en": "^\\+.*ills$",
+    "pt": null,
+    "conferir_pt": true
+   },
+   "nivel_feiticos_todos": {
+    "en": "^\\+.*all sp.*ls$",
+    "pt": null,
+    "conferir_pt": true
+   },
+   "nivel_feiticos_fogo": {
+    "en": "^\\+.*re sp.*ls$",
+    "pt": null
+   },
+   "nivel_feiticos_frio": {
+    "en": "^\\+.*ld sp.*ls$",
+    "pt": null
+   },
+   "nivel_feiticos_raio": {
+    "en": "^\\+.*ng sp.*ls$",
+    "pt": null
+   },
+   "nivel_feiticos_fisicos": {
+    "en": "^\\+.*al sp.*ls$",
+    "pt": null
+   },
+   "nivel_lacaios": {
+    "en": "^\\+.*ion skills$",
+    "pt": null
+   },
+   "nivel_corpo_a_corpo": {
+    "en": "^\\+.*ee skills$",
+    "pt": null
+   },
+   "nivel_projeteis": {
+    "en": "^\\+.*ile skills$",
+    "pt": null
+   },
+   "dano_fisico_arma": {
+    "en": "ph.*da",
+    "pt": null,
+    "conferir_pt": true
+   },
+   "dano_elemental_adicionado": {
+    "en": "\\d [cfl].+da",
+    "pt": null
+   },
+   "dano_feitico": {
+    "en": "ell.*ge$",
+    "pt": null
+   },
+   "vel_ataque": {
+    "en": "ck spe",
+    "pt": null
+   },
+   "vel_conjuracao": {
+    "en": "st spe",
+    "pt": null
+   },
+   "atributos": {
+    "en": "o (all a|str|d|int)",
+    "pt": null
+   },
+   "soquetes_runa": {
+    "en": "ts: S",
+    "pt": null,
+    "conferir_pt": true
+   },
+   "qualidade": {
+    "en": "y: \\+",
+    "pt": null
+   },
+   "raro": {
+    "en": "y: r",
+    "pt": null
+   },
+   "magico": {
+    "en": "y: m",
+    "pt": null
+   },
+   "nivel_requerido_exemplo_ate_20": {
+    "en": "s: level ([1-9]|1\\d|20)\\b",
+    "pt": null
+   },
+   "classe_botas": {
+    "en": "s: boo",
+    "pt": null
+   }
+  }
+ }
+}
