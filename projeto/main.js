@@ -62,6 +62,28 @@ function processarLinha(l) {
   else if ((m = l.match(RE_LEVEL))) enviar('log', { type: 'level', char: m[1], cls: m[2], level: +m[3] });
 }
 
+/* Histórico: lê o Client.txt inteiro (em pedaços, sem travar) para confirmar as áreas que você já jogou */
+async function lerHistorico(p, fim) {
+  const obs = {};
+  let ult = null, resto = '', ini = 0;
+  const PED = 8 * 1024 * 1024;
+  try {
+    while (ini < fim) {
+      const ate = Math.min(fim, ini + PED);
+      const partes = (resto + lerTrecho(p, ini, ate)).split(/\r?\n/);
+      resto = partes.pop();
+      for (const l of partes) {
+        let m;
+        if ((m = l.match(RE_GEN))) ult = { id: m[2], nivel: +m[1] };
+        else if (ult && (m = l.match(RE_SCENE)) && !/^\((null|unknown)\)$/i.test(m[1])) { obs[ult.id] = { nivel: ult.nivel, nome: m[1] }; ult = null; }
+      }
+      ini = ate;
+      await new Promise((ok) => setImmediate(ok));
+    }
+    enviar('log', { type: 'hist', obs });
+  } catch { /* sem histórico: segue só com o que vier ao vivo */ }
+}
+
 function iniciarLog(p) {
   if (timer) clearInterval(timer);
   logPath = ''; pos = 0; resto = '';
@@ -81,6 +103,7 @@ function iniciarLog(p) {
   pos = tam;
   enviar('log', status());
   enviar('log', init);
+  lerHistorico(p, tam);
   timer = setInterval(() => {
     try {
       const t = fs.statSync(logPath).size;
