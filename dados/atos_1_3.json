@@ -149,7 +149,7 @@
      "id": "G1_9",
      "en": "Tomb of the Consort",
      "pt": "A Tumba da Consorte",
-     "nivel": 8,
+     "nivel": 9,
      "waypoint": true,
      "opcional": false,
      "passos": [
@@ -430,7 +430,7 @@
      "id": "G2_5_1",
      "en": "Mastodon Badlands",
      "pt": "Sertão dos Mastodontes",
-     "nivel": 21,
+     "nivel": 23,
      "waypoint": true,
      "opcional": false,
      "passos": [
@@ -470,8 +470,7 @@
       "Entre na Gruta do Titã"
      ],
      "chefe": null,
-     "recompensa": "Votos Antigos: +1 espaço de charm e bônus à escolha (cargas ou duração)",
-     "conferir": true
+     "recompensa": "Votos Antigos: +1 espaço de charm e bônus à escolha (cargas ou duração)"
     },
     {
      "id": "G2_7",
@@ -627,8 +626,7 @@
       "Entregue ao Servi e escolha o bônus"
      ],
      "chefe": null,
-     "recompensa": "Venom Draught: 25% limiar de atordoamento, 30% limiar de ailment elemental ou 25% regeneração de mana",
-     "conferir": true
+     "recompensa": "Venom Draught: 25% limiar de atordoamento, 30% limiar de ailment elemental ou 25% regeneração de mana"
     },
     {
      "id": "G3_2_1",

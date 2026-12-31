@@ -1,11 +1,11 @@
 {
-  "version": "0.7.0",
-  "data": "2026-12-30",
+  "version": "0.7.1",
+  "data": "2026-12-31",
   "notas": [
+    "Rota corrigida pelo relatório do seu jogo (pedido #1)",
     "Arquivo .build completo: ordem das passivas (passo a passo), equipamento com prioridade de atributos, notas do autor sem os códigos de cor",
     "Juntar vários .build (um por etapa) num arquivo só, com a faixa de nível de cada um, gravado direto na pasta BuildPlanner do jogo",
-    "Filtro sugerido pelo equipamento do guia (bases de arma e tipo de armadura)",
-    "Nomes dos suportes com o nível certo (ex.: Rage III)"
+    "Filtro sugerido pelo equipamento do guia (bases de arma e tipo de armadura)"
   ],
   "exe_minimo": "0.3.1"
 }
