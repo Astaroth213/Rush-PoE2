@@ -1,0 +1,50 @@
+{
+  "appId": "com.astaroth213.rushpoe2",
+  "productName": "Rush PoE 2",
+  "copyright": "Copyright (c) 2026 Astaroth213",
+  "directories": {
+    "output": "dist-instalador",
+    "buildResources": "instalador"
+  },
+  "files": [
+    "main.js",
+    "preload.js",
+    "Rush_PoE2.html",
+    "icon.ico",
+    "package.json",
+    "LICENCA.txt"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowElevation": true,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": false,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Rush PoE 2",
+    "installerIcon": "icon.ico",
+    "uninstallerIcon": "icon.ico",
+    "installerHeaderIcon": "icon.ico",
+    "language": "1046",
+    "installerLanguages": [
+      "pt_BR"
+    ],
+    "include": "instalador/instalador.nsh",
+    "runAfterFinish": true,
+    "deleteAppDataOnUninstall": false,
+    "artifactName": "Rush-PoE-2-Instalador.exe",
+    "uninstallDisplayName": "Rush PoE 2",
+    "license": "LICENCA.txt"
+  }
+}

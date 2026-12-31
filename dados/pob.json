@@ -1,0 +1,24 @@
+{
+  "codigo": "Igual ao PoE1: XML -> zlib deflate (com cabeçalho zlib) -> base64 -> trocar '+' por '-' e '/' por '_' (base64url). Decodificar: trocar '-'->'+' e '_'->'/', base64 decode (ajustar padding '='), zlib inflate. Em Python: zlib.decompress(base64.urlsafe_b64decode(code + '=' * (-len(code) % 4))). Links pobb.in/poe.ninja precisam ser baixados antes (ImportTab aceita links).",
+  "xml": {
+    "raiz": "<PathOfBuilding2> (no PoE1 é <PathOfBuilding>)",
+    "Build": "atributos: level (1-100), className, ascendClassName, targetVersion, mainSocketGroup, viewMode, characterLevelAutoMode; filhos: PlayerStat (stat, value), MinionStat, FullDPSSkill, Spectre, BeastCompanion, TimelessData",
+    "Skills": "atributos activeSkillSet, defaultGemLevel, defaultGemQuality, sortGemsByDPS, showSupportGemTypes, showLegacyGems; filhos SkillSet (id, title)",
+    "Skill": "grupo de gemas dentro do SkillSet: enabled, includeInFullDPS, label, slot, source, set1/set2/set3 (em quais conjuntos de arma vale), mainActiveSkill, groupCount; grupos removidos têm removed='true'",
+    "Gem": "filhos diretos do Skill, em lista plana: a gema ativa e os suportes são irmãos (igual ao PoE1, sem aninhamento). Atributos: nameSpec, skillId, gemId (id do jogo, ex. Metadata/Items/Gems/...), variantId, level, quality, enabled, enableGlobal1/2, count, statSetIndex, skillPart, skillMinion. Para saber se é suporte, olhar o skillId/gemId nos dados de gemas (suportes começam com 'Support')",
+    "Tree": "atributo activeSpec; filhos Spec",
+    "Spec": "atributos title, treeVersion ('1_0' para 1.0; lista: 0_1..0_5, 1_0), classId, ascendClassId, classInternalId, ascendancyInternalId, secondaryAscendClassId, nodes (ids separados por vírgula), masteryEffects; filhos URL (link legado da árvore), WeaponSet1/WeaponSet2 (atributo nodes = nós alocados naquele conjunto de armas), Sockets (joias)",
+    "Items": "filhos Item (id; texto do item no formato do jogo, com ModRange), ItemSet (id, title, weaponSet) com Slot (name, itemId, active), SocketIdURL e RuneSlot (slotName, runeName)",
+    "outros": "Notes (texto), Config, Calcs, TreeView, Party etc. — salvos por cada aba em ordem alfabética"
+  },
+  "exemplo_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PathOfBuilding2>\n<Build level=\"20\" targetVersion=\"0_1\" className=\"Monk\" ascendClassName=\"Invoker\" mainSocketGroup=\"1\" viewMode=\"TREE\" characterLevelAutoMode=\"false\"/>\n<Skills activeSkillSet=\"1\" defaultGemLevel=\"normalMaximum\" defaultGemQuality=\"0\">\n<SkillSet id=\"1\" title=\"Campanha\">\n<Skill enabled=\"true\" includeInFullDPS=\"false\" mainActiveSkill=\"1\" set1=\"true\" set2=\"true\" set3=\"true\">\n<Gem nameSpec=\"Ice Strike\" skillId=\"IceStrikePlayer\" gemId=\"Metadata/Items/Gems/SkillGemIceStrike\" level=\"8\" quality=\"0\" enabled=\"true\" count=\"1\"/>\n<Gem nameSpec=\"Martial Tempo\" skillId=\"SupportMartialTempoPlayer\" gemId=\"Metadata/Items/Gems/SupportGemMartialTempo\" level=\"1\" quality=\"0\" enabled=\"true\" count=\"1\"/>\n</Skill>\n</SkillSet>\n</Skills>\n<Tree activeSpec=\"1\">\n<Spec title=\"Nível 20\" treeVersion=\"1_0\" classId=\"5\" ascendClassId=\"1\" nodes=\"1,2,3\" masteryEffects=\"\">\n<URL>https://www.pathofexile.com/passive-skill-tree/...</URL>\n<WeaponSet1 nodes=\"2\"/>\n<WeaponSet2 nodes=\"3\"/>\n<Sockets/>\n</Spec>\n</Tree>\n<Items activeItemSet=\"1\">\n<Item id=\"1\">Rarity: NORMAL\nQuarterstaff</Item>\n<ItemSet id=\"1\" weaponSet=\"1\"><Slot name=\"Weapon 1\" itemId=\"1\"/></ItemSet>\n</Items>\n<Notes/>\n<Config/>\n</PathOfBuilding2>",
+  "notas": [
+    "Fonte: código do PathOfBuilding-PoE2 (commit 30/12/2026, versão 0.28.1 de 24/12/2026): Modules/Build.lua (SaveDB/Save), Classes/SkillsTab.lua (Save), Classes/PassiveSpec.lua (Save), Classes/TreeTab.lua, Classes/ItemsTab.lua, Classes/ImportTab.lua",
+    "treeVersion mais recente: '1_0' (GameVersions.lua)",
+    "Os nós de WeaponSet1/WeaponSet2 também aparecem em 'nodes' do Spec; os WeaponSetN só dizem a qual conjunto cada um pertence",
+    "Não há nível de personagem por passo; para plano de gemas usar Skill/Gem de cada SkillSet (vários SkillSets = fases do leveling) e cada Spec (várias árvores)",
+    "classId/ascendClassId, skillId e gemId do exemplo são ilustrativos (formato real, valores não conferidos); os valores reais vêm dos dados da versão",
+    "Atributos com valor nil não são escritos no XML"
+  ],
+  "conferir": true
+}

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="rush-version" content="0.1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rush PoE 2</title>
+<style>
+:root{color-scheme:dark;--bg:#141110;--panel:#1e1a17;--line:#3a322b;--ink:#e9dfc8;--mute:#b3a68c;--gold:#d6a64a;--blue:#5aa0e6;--red:#d0473a;--green:#5fb36a;--yellow:#d8c24a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:#191512;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;color:var(--gold);letter-spacing:.5px}
+header .sub{color:var(--mute);font-size:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,.btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer;font:inherit}
+nav button.on,.btn.on{border-color:var(--gold);color:var(--gold)}
+.btn:hover,nav button:hover{border-color:var(--gold)}
+.btn.pri{background:#3a2a12;border-color:var(--gold);color:var(--gold)}
+main{padding:14px;max-width:1200px;margin:0 auto}
+.painel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 8px;color:var(--gold)}
+h3{font-size:14px;margin:10px 0 6px}
+.mute{color:var(--mute)}.ok{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#120f0d;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.chip b{color:var(--gold)}
+.areas{list-style:none;margin:0;padding:0}
+.area{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:8px 6px;border-bottom:1px solid #2a241f;align-items:start}
+.area.atual{background:#2a2012;border-left:3px solid var(--gold)}
+.area.feito .nome{color:var(--mute);text-decoration:line-through}
+.area .num{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.area .nome{font-weight:600}
+.area ol{margin:4px 0 0 18px;padding:0}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;color:var(--mute)}
+.tag.rec{border-color:var(--gold);color:var(--gold)}
+.tag.opc{border-color:#6b5a8a;color:#b9a3e0}
+.tag.conf{border-color:var(--yellow);color:var(--yellow)}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid #2a241f;padding:6px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12.5px}
+tr.feito td{color:var(--mute)}
+tr.provavel td:first-child::after{content:" (passou pela área)";color:var(--yellow);font-size:11px}
+textarea,input[type=text]{width:100%;background:#120f0d;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
+textarea{min-height:70px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.aviso{border-left:3px solid var(--yellow);padding:6px 10px;background:#2a2510;border-radius:4px;margin:6px 0}
+.aviso.bad{border-color:var(--red);background:#2b1512}
+.barra{height:8px;background:#120f0d;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.barra i{display:block;height:100%;background:var(--gold)}
+.gema{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 7px;margin:2px;font-size:12.5px}
+.gema.sup{border-color:#3d6a9a;color:#9cc4ee}
+.gema.ativa{border-color:var(--gold);color:var(--gold)}
+/* overlay */
+body.ov{background:transparent}
+body.ov header,body.ov main{display:none}
+#ov{display:none;padding:8px 10px;-webkit-app-region:drag;user-select:none}
+body.ov #ov{display:block;background:rgba(20,17,16,.92);min-height:100vh}
+#ov .t{color:var(--gold);font-weight:700;font-size:15px}
+#ov ol{margin:4px 0 4px 18px;padding:0}
+#ov .pe{font-size:12px;color:var(--mute)}
+#ov button{-webkit-app-region:no-drag}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Rush PoE 2</h1><div class="sub">Campanha do Path of Exile 2 (versão 1.0) · por Astaroth213</div></div>
+  <nav id="abas">
+    <button data-aba="rota">Rota</button>
+    <button data-aba="rec">Recompensas</button>
+    <button data-aba="prov">Ascendência</button>
+    <button data-aba="gemas">Gemas e build</button>
+    <button data-aba="cfg">Configurar</button>
+  </nav>
+  <div class="chips" id="resumo"></div>
+</header>
+<main id="main"></main>
+<div id="ov"></div>
+
+<script>
+/* Dados do jogo (montados de dados/*.json por ferramentas/montar.js) */
+const DADOS = /*DADOS*/null/*FIM*/;
+</script>
+<script>
+"use strict";
+const APP = window.poeApp || null, OV = location.hash === "#overlay";
+const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sa = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^the /, "").replace(/[^a-z0-9]+/g, " ").trim();
+const D = DADOS || { atos: [], recompensas: [], provacoes: {}, gemas: {} };
+
+/* ---------- Áreas com chave única ---------- */
+const AREAS = [];
+D.atos.forEach((a) => (a.areas || []).forEach((ar, i) => { ar.ato = a.n; ar.i = i; ar.k = a.n + ":" + i; AREAS.push(ar); }));
+const POR_ID = {}, POR_NOME = {};
+AREAS.forEach((ar) => { [ar.id, ...(ar.ids_extra || [])].forEach((id) => { if (id) POR_ID[String(id).toLowerCase()] = POR_ID[String(id).toLowerCase()] || ar; }); [ar.en, ar.pt].forEach((n) => { if (n) POR_NOME[sa(n)] = POR_NOME[sa(n)] || ar; }); });
+D.atos.forEach((a) => { if (a.cidade) { if (a.cidade.id) POR_ID["cid:" + String(a.cidade.id).toLowerCase()] = a.n; [a.cidade.en, a.cidade.pt].forEach((n) => { if (n) POR_NOME["cid:" + sa(n)] = a.n; }); } });
+const nomeArea = (ar) => ar ? (ar.pt ? ar.pt + (ar.en && sa(ar.en) !== sa(ar.pt) ? " (" + ar.en + ")" : "") : ar.en) : "";
+
+/* ---------- Estado e perfis ---------- */
+const CH = "rushPoe2";
+let S;
+try { S = JSON.parse(localStorage.getItem(CH)) || null; } catch (e) { S = null; }
+if (!S) S = { perfil: "Principal", perfis: {}, aba: "rota", atoVer: 1 };
+const novoPerfil = () => ({ feitos: {}, rec: {}, recProv: {}, prov: {}, atual: null, nivel: 0, build: null, avisoAto: 0 });
+function textoAviso() {
+  const p = P();
+  if (!p.avisoAto) return "";
+  const falta = recPendentes(p.avisoAto);
+  return falta.length ? "Você saiu do Ato " + p.avisoAto + " sem marcar: " + falta.map((r) => r.valor + " (" + (r.area_pt || r.area_en) + ")").join(" · ") : "";
+}
+if (!S.perfis[S.perfil]) S.perfis[S.perfil] = novoPerfil();
+const P = () => S.perfis[S.perfil];
+const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} };
+window.addEventListener("storage", (e) => { if (e.key === CH) { try { S = JSON.parse(e.newValue); render(); } catch (x) {} } });
+
+/* ---------- Recompensas: totais ---------- */
+const num = (t) => { const m = String(t || "").match(/[+]?(\d+)/); return m ? +m[1] : 0; };
+function totais() {
+  const p = P(), t = { pontos: 0, pontosMax: 0, esp: 0, espMax: 0, res: { frio: 0, raio: 0, fogo: 0 } };
+  D.recompensas.forEach((r) => {
+    const v = num(r.valor), feito = !!p.rec[r.id];
+    if (r.tipo === "pontos") { t.pontosMax += v; if (feito) t.pontos += v; }
+    if (r.tipo === "espirito") { t.espMax += v; if (feito) t.esp += v; }
+    if (r.tipo === "resistencia" && feito) { const x = sa(r.valor); if (/fri|cold/.test(x)) t.res.frio += v; if (/rai|light|eletr/.test(x)) t.res.raio += v; if (/fog|fire/.test(x)) t.res.fogo += v; }
+  });
+  return t;
+}
+function recPendentes(ato, ateIdx) {
+  const p = P();
+  return D.recompensas.filter((r) => r.ato === ato && !p.rec[r.id] && (ateIdx == null || idxDaRec(r) <= ateIdx));
+}
+function idxDaRec(r) { const ar = areaDaRec(r); return ar ? ar.i : 999; }
+function areaDaRec(r) {
+  if (r.area_id && POR_ID[String(r.area_id).toLowerCase()]) return POR_ID[String(r.area_id).toLowerCase()];
+  return POR_NOME[sa(r.area_en)] || POR_NOME[sa(r.area_pt)] || null;
+}
+
+/* ---------- Log do jogo ---------- */
+function entrouEm(ar, via) {
+  const p = P();
+  const ant = p.atual ? AREAS.find((x) => x.k === p.atual) : null;
+  p.atual = ar.k;
+  // áreas anteriores do mesmo ato ficam feitas; a de antes ganha "feito"
+  AREAS.forEach((x) => { if (x.ato === ar.ato && x.i < ar.i && !x.opcional) p.feitos[x.k] = true; if (x.ato < ar.ato) p.feitos[x.k] = true; });
+  // recompensas desta área: marcadas como "passou pela área" (confirme com um clique)
+  D.recompensas.forEach((r) => { const ra = areaDaRec(r); if (ra && ra.k === ar.k && !p.rec[r.id]) p.recProv[r.id] = true; });
+  if (ant && ant.ato < ar.ato) p.avisoAto = ant.ato;
+  S.atoVer = ar.ato;
+  salvar(); render();
+}
+function entrouCidade(ato) {
+  const p = P();
+  const ant = p.atual ? AREAS.find((x) => x.k === p.atual) : null;
+  if (ant && ato > ant.ato) { p.avisoAto = ant.ato; salvar(); render(); }
+}
+if (APP && APP.onLog) APP.onLog((d) => {
+  if (!d) return;
+  if (d.type === "status") { S.log = d; render(); return; }
+  if (d.type === "init") { if (d.char) trocarPerfil(d.char, true); if (d.level) P().nivel = d.level; if (d.aid) tratarId(d.aid); salvar(); render(); return; }
+  if (d.type === "gen") { tratarId(d.id); return; }
+  if (d.type === "area") { const ar = POR_NOME[sa(d.name)]; if (ar && !ar.id) entrouEm(ar, "nome"); else if (POR_NOME["cid:" + sa(d.name)]) entrouCidade(POR_NOME["cid:" + sa(d.name)]); return; }
+  if (d.type === "pontos") { marcarPontos(d); return; }
+  if (d.type === "level") { if (d.char) trocarPerfil(d.char, true); P().nivel = d.level; salvar(); render(); }
+});
+/* "You have received N Weapon Set Passive Skill Points": marca sozinha a recompensa de pontos da área atual (ou a mais próxima antes dela no ato) */
+function marcarPontos(d) {
+  if (!/weapon set/i.test(d.tipo || "")) return;
+  const p = P(), ar = p.atual ? AREAS.find((x) => x.k === p.atual) : null;
+  if (!ar) return;
+  const cand = D.recompensas.filter((r) => r.tipo === "pontos" && r.ato === ar.ato && !p.rec[r.id]);
+  const aqui = cand.find((r) => { const ra = areaDaRec(r); return ra && ra.k === ar.k; });
+  const r = aqui || cand.filter((r) => idxDaRec(r) <= ar.i).sort((a, b) => idxDaRec(b) - idxDaRec(a))[0] || cand[0];
+  if (r) { p.rec[r.id] = true; delete p.recProv[r.id]; salvar(); render(); }
+}
+function tratarId(id) {
+  const k = String(id || "").toLowerCase();
+  if (POR_ID[k]) entrouEm(POR_ID[k], "id");
+  else if (POR_ID["cid:" + k]) entrouCidade(POR_ID["cid:" + k]);
+}
+function trocarPerfil(nome, auto) {
+  if (!nome) return;
+  if (auto && S.perfil === nome) return;
+  if (!S.perfis[nome]) S.perfis[nome] = novoPerfil();
+  S.perfil = nome; salvar();
+}
+if (APP && APP.onCmd) APP.onCmd((c) => { if (c === "next") passo(1); if (c === "prev") passo(-1); });
+function passo(dir) {
+  const p = P();
+  let i = p.atual ? AREAS.findIndex((x) => x.k === p.atual) : -1;
+  i = Math.max(0, Math.min(AREAS.length - 1, i + dir));
+  if (dir > 0 && p.atual) p.feitos[p.atual] = true;
+  p.atual = AREAS[i].k; S.atoVer = AREAS[i].ato; salvar(); render();
+}
+
+/* ---------- Telas ---------- */
+const TELAS = {};
+function render() {
+  if (OV) { renderOv(); return; }
+  document.querySelectorAll("#abas button").forEach((b) => b.classList.toggle("on", b.dataset.aba === S.aba));
+  const t = totais(), p = P();
+  document.getElementById("resumo").innerHTML =
+    `<span class="chip">Personagem <b>${esc(S.perfil)}</b>${p.nivel ? " · nível <b>" + p.nivel + "</b>" : ""}</span>` +
+    `<span class="chip">Espírito <b>${t.esp}/${t.espMax || 100}</b></span>` +
+    `<span class="chip">Pontos de campanha <b>${t.pontos}/${t.pontosMax || 24}</b></span>` +
+    `<span class="chip">Resist. extra <b>${t.res.frio}% frio · ${t.res.raio}% raio · ${t.res.fogo}% fogo</b></span>` +
+    `<span class="chip ${S.log && S.log.ok ? "ok" : "warn"}">${S.log && S.log.ok ? "Lendo o log do jogo" : "Log do jogo não encontrado"}</span>`;
+  document.getElementById("main").innerHTML = (TELAS[S.aba] || TELAS.rota)();
+}
+document.getElementById("abas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.aba = b.dataset.aba; salvar(); render(); } });
+
+function proximoTexto() {
+  const p = P(), ar = p.atual ? AREAS.find((x) => x.k === p.atual) : AREAS[0];
+  if (!ar) return null;
+  const prox = AREAS[AREAS.indexOf(ar) + 1];
+  return { ar, prox };
+}
+
+TELAS.rota = () => {
+  const p = P(), atoN = S.atoVer || 1, ato = D.atos.find((a) => a.n === atoN);
+  if (!D.atos.length) return `<div class="painel">Os dados da rota ainda não foram carregados.</div>`;
+  const pr = proximoTexto();
+  let h = "";
+  if (textoAviso()) h += `<div class="aviso bad">⚠ ${esc(textoAviso())} <button class="btn" data-a="limparAviso">Ok</button></div>`;
+  if (pr) {
+    const nivelAviso = p.nivel && pr.ar.nivel && p.nivel < pr.ar.nivel - 3 ? `<div class="aviso">Você está no nível ${p.nivel} e esta área é nível ${pr.ar.nivel}: cuidado, considere matar mais monstros antes do chefe.</div>` : "";
+    h += `<div class="painel"><h2>Agora: ${esc(nomeArea(pr.ar))} <span class="tag">Ato ${pr.ar.ato}</span>${pr.ar.nivel ? `<span class="tag">nível ${pr.ar.nivel}</span>` : ""}</h2>
+      <ol>${(pr.ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${nivelAviso}
+      ${pr.prox ? `<div class="mute">Depois: ${esc(nomeArea(pr.prox))}</div>` : `<div class="ok">Fim da campanha! Próximo passo: o endgame.</div>`}
+      <div style="margin-top:8px"><button class="btn" data-a="voltar">◀ Passo anterior</button> <button class="btn pri" data-a="avancar">Próximo passo ▶</button> <span class="mute">(Ctrl+Shift+→ / ← também funcionam no jogo)</span></div></div>`;
+  }
+  h += `<div class="painel"><div class="chips">${D.atos.map((a) => `<button class="btn ${a.n === atoN ? "on" : ""}" data-a="ato" data-n="${a.n}">Ato ${a.n}</button>`).join("")}</div>`;
+  if (ato) {
+    h += `<h2 style="margin-top:10px">Ato ${ato.n}${ato.niveis ? ` <span class="tag">níveis ${esc(ato.niveis)}</span>` : ""}</h2>
+      <div class="mute">Cidade: ${esc(ato.cidade ? (ato.cidade.pt || ato.cidade.en) : "")}${ato.chefe_final ? " · Chefe final: " + esc(ato.chefe_final.pt || ato.chefe_final.en) : ""}</div><ul class="areas">`;
+    (ato.areas || []).forEach((ar, i) => {
+      const rec = D.recompensas.filter((r) => { const ra = areaDaRec(r); return ra && ra.k === ar.k; });
+      h += `<li class="area ${p.atual === ar.k ? "atual" : ""} ${p.feitos[ar.k] ? "feito" : ""}">
+        <div class="num">${i + 1}</div>
+        <div><span class="nome">${esc(nomeArea(ar))}</span>${ar.nivel ? `<span class="tag">nv ${ar.nivel}</span>` : ""}${ar.waypoint ? `<span class="tag">portal</span>` : ""}${ar.opcional ? `<span class="tag opc">opcional</span>` : ""}${ar.recompensa || rec.length ? `<span class="tag rec">recompensa</span>` : ""}${ar.conferir ? `<span class="tag conf">conferir</span>` : ""}
+          <ol>${(ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+          ${ar.chefe && (ar.chefe.en || ar.chefe.pt) ? `<div class="mute">Chefe: ${esc(ar.chefe.pt || ar.chefe.en)}</div>` : ""}
+          ${ar.recompensa ? `<div class="warn">★ ${esc(ar.recompensa)}</div>` : ""}</div>
+        <div><button class="btn" data-a="aqui" data-k="${ar.k}">Estou aqui</button> <input type="checkbox" data-a="feito" data-k="${ar.k}" ${p.feitos[ar.k] ? "checked" : ""} title="Feito"></div></li>`;
+    });
+    h += `</ul>`;
+  }
+  return h + `</div>`;
+};
+
+TELAS.rec = () => {
+  const p = P(), t = totais();
+  let h = `<div class="painel"><h2>Recompensas permanentes da campanha</h2>
+    <p class="mute">Elas não aparecem em lugar nenhum se você esquecer. O programa marca em amarelo quando você passa pela área; clique para confirmar que pegou. No jogo, o comando <b>/passives</b> mostra quantos pontos você já tem.</p>
+    <div class="grid2"><div>Espírito ${t.esp}/${t.espMax}<div class="barra"><i style="width:${t.espMax ? (t.esp / t.espMax) * 100 : 0}%"></i></div></div>
+    <div>Pontos ${t.pontos}/${t.pontosMax}<div class="barra"><i style="width:${t.pontosMax ? (t.pontos / t.pontosMax) * 100 : 0}%"></i></div></div></div></div>`;
+  D.atos.forEach((a) => {
+    const lista = D.recompensas.filter((r) => r.ato === a.n);
+    if (!lista.length) return;
+    h += `<div class="painel"><h3>Ato ${a.n}</h3><table><tr><th>Peguei</th><th>Recompensa</th><th>Onde</th><th>Como</th></tr>`;
+    lista.forEach((r) => {
+      h += `<tr class="${p.rec[r.id] ? "feito" : p.recProv[r.id] ? "provavel" : ""}"><td><input type="checkbox" data-a="rec" data-id="${esc(r.id)}" ${p.rec[r.id] ? "checked" : ""}></td>
+        <td><b>${esc(r.valor)}</b>${r.perdivel ? ` <span class="tag conf">fácil de perder</span>` : ""}${r.conferir ? ` <span class="tag conf">conferir</span>` : ""}</td>
+        <td>${esc(r.area_pt || r.area_en || "")}${r.area_pt && r.area_en ? `<div class="mute">${esc(r.area_en)}</div>` : ""}</td><td>${esc(r.como || "")}</td></tr>`;
+    });
+    h += `</table></div>`;
+  });
+  return h;
+};
+
+TELAS.prov = () => {
+  const p = P(), pv = D.provacoes || {};
+  let h = `<div class="painel"><h2>Ascendência: os 8 pontos</h2><p class="mute">São 4 pares de 2 pontos. Os dois primeiros pares vêm na campanha (Ato 2 e Ato 3); os outros dois, no endgame. Você pode misturar as duas provações.</p>`;
+  (pv.pares || []).forEach((par, i) => {
+    h += `<div class="painel" style="background:#191512"><label><input type="checkbox" data-a="prov" data-i="${i}" ${p.prov[i] ? "checked" : ""}> <b>Pontos ${esc(par.pontos)}</b> <span class="mute">· ${esc(par.quando || "")}</span></label><ul>`;
+    (par.opcoes || []).forEach((o) => { h += `<li><b>${esc(o.pt || o.provacao)}</b>${o.chave ? " · chave: " + esc(o.chave) : ""}<div class="mute">${esc(o.como || "")}</div></li>`; });
+    h += `</ul></div>`;
+  });
+  if ((pv.locais || []).length) h += `<h3>Onde ficam</h3><ul>${pv.locais.map((l) => `<li>${esc(l.pt || l.provacao)}: Ato ${l.ato}, ${esc(l.area_pt || l.area_en || "")}${l.nivel ? " (nível " + l.nivel + ")" : ""}</li>`).join("")}</ul>`;
+  if ((pv.dicas || []).length) h += `<h3>Dicas</h3><ul>${pv.dicas.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>`;
+  return h + `</div>`;
+};
+
+/* ---------- Path of Building (PoE 2) ---------- */
+async function decodificarPob(txt) {
+  txt = String(txt || "").trim();
+  if (/^https?:\/\//.test(txt)) {
+    const u = new URL(txt);
+    let raw = txt;
+    if (u.hostname.endsWith("pobb.in")) raw = "https://pobb.in" + u.pathname.replace(/\/$/, "") + "/raw";
+    else if (u.hostname.endsWith("pastebin.com")) raw = "https://pastebin.com/raw" + u.pathname.replace(/^\/raw/, "");
+    if (!window.pobNet) throw new Error("Abra pelo programa para importar links.");
+    txt = (await window.pobNet.get(raw)).trim();
+  }
+  if (txt.startsWith("<")) return txt;
+  const b64 = txt.replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+  const bin = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const ds = new DecompressionStream("deflate");
+  const out = await new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
+  return out;
+}
+function lerBuild(xml) {
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Código do Path of Building inválido.");
+  const b = doc.querySelector("Build");
+  const r = { classe: b && b.getAttribute("className"), asc: b && b.getAttribute("ascendClassName"), nivel: b && +b.getAttribute("level"), skills: [], pontos: 0, arvore: "" };
+  const sets = doc.querySelectorAll("Skills SkillSet");
+  const skills = sets.length ? sets[0].querySelectorAll("Skill") : doc.querySelectorAll("Skills Skill");
+  skills.forEach((s) => {
+    if (s.getAttribute("enabled") === "false") return;
+    const gems = [...s.querySelectorAll("Gem")].filter((g) => g.getAttribute("enabled") !== "false").map((g) => {
+      const id = (g.getAttribute("skillId") || g.getAttribute("gemId") || "");
+      const nome = g.getAttribute("nameSpec") || id;
+      return { nome, nivel: +g.getAttribute("level") || 0, sup: /support/i.test(id) || /^Support/.test(g.getAttribute("gemId") || "") };
+    });
+    if (!gems.length) return;
+    if (!gems.some((g) => !g.sup)) gems[0].sup = false;
+    r.skills.push({ grupo: s.getAttribute("label") || "", slot: s.getAttribute("slot") || "", gems });
+  });
+  const spec = doc.querySelector("Tree Spec");
+  if (spec) { r.pontos = (spec.getAttribute("nodes") || "").split(",").filter(Boolean).length; r.arvore = spec.getAttribute("treeVersion") || ""; }
+  return r;
+}
+function jewellerPara(n) {
+  const j = (D.gemas && D.gemas.jeweller) || [];
+  const ini = (D.gemas && D.gemas.encaixes_iniciais) || 2;
+  if (n <= ini) return "já cabe nos " + ini + " encaixes iniciais";
+  const o = j.find((x) => (x.encaixes || 0) >= n);
+  return o ? "precisa de " + (o.pt || o.orbe) + " (" + o.encaixes + " encaixes)" : "precisa de " + n + " encaixes";
+}
+function nivelGemaMax(nv) {
+  const t = D.gemas && D.gemas.nivel_gema_por_nivel_personagem;
+  if (!Array.isArray(t) || !nv) return null;
+  let max = null, prox = null;
+  t.forEach(([g, c]) => { if (nv >= c) max = Math.max(max || 0, g); else if (!prox || c < prox[1]) prox = [g, c]; });
+  return { max, prox };
+}
+TELAS.gemas = () => {
+  const p = P(), b = p.build, G = D.gemas || {};
+  let h = `<div class="grid2"><div class="painel"><h2>Importar build do Path of Building (PoE 2)</h2>
+    <p class="mute">Cole o código ou um link do pobb.in. Use o Path of Building do PoE 2 versão 0.25 ou mais nova (a primeira com a versão 1.0 do jogo).</p>
+    <textarea id="pobTxt" placeholder="Código ou link do pobb.in"></textarea>
+    <div style="margin-top:6px"><button class="btn pri" data-a="pob">Importar</button> <span id="pobMsg" class="mute"></span></div></div>`;
+  const nv = nivelGemaMax(p.nivel);
+  h += `<div class="painel"><h2>Plano de gemas</h2>
+    ${p.nivel ? `<p>Seu nível: <b>${p.nivel}</b>.${nv && nv.max ? ` Você já pode usar gemas até o nível <b>${nv.max}</b>.` : ""}${nv && nv.prox ? ` No nível ${nv.prox[1]} libera gema nível ${nv.prox[0]}: corte ou suba suas gemas com uma gema bruta desse nível.` : ""}</p>` : `<p class="mute">O nível aparece sozinho quando o programa lê o log do jogo.</p>`}
+    <ul>
+      <li>As gemas vêm de <b>gemas brutas</b> (Uncut). Clique com o direito numa gema bruta para cortar a habilidade que quiser; uma bruta de nível maior sobe o nível de uma gema que você já tem.</li>
+      <li>Os suportes ficam na própria gema. Toda gema começa com ${G.encaixes_iniciais || 2} encaixes.${(G.jeweller || []).length ? " Mais encaixes: " + G.jeweller.map((j) => esc(j.pt || j.orbe) + " = " + j.encaixes).join(", ") + "." : ""}</li>
+      ${(G.dicas || []).map((d) => `<li>${esc(d)}</li>`).join("")}
+    </ul>${G.espirito ? `<p class="mute">Espírito: ${esc(G.espirito)}</p>` : ""}</div></div>`;
+  if (b) {
+    h += `<div class="painel"><h2>${esc(b.asc || b.classe || "Build")}${b.nivel ? ` <span class="tag">nível ${b.nivel} no PoB</span>` : ""}${b.arvore ? ` <span class="tag">árvore ${esc(b.arvore)}</span>` : ""}</h2>
+      ${b.arvore && !/^1/.test(b.arvore) ? `<div class="aviso">Esta build usa a árvore ${esc(b.arvore)}, anterior à 1.0. Pode ter passivas e gemas que mudaram.</div>` : ""}
+      ${b.pontos ? `<p>Passivas marcadas na árvore: <b>${b.pontos}</b>. A campanha completa dá <b>${totais().pontosMax || 24}</b> pontos extras de conjunto de armas, além dos pontos por nível.</p>` : ""}
+      <table><tr><th>Habilidade</th><th>Suportes</th><th>Encaixes</th></tr>`;
+    b.skills.forEach((s) => {
+      const ativa = s.gems.filter((g) => !g.sup), sup = s.gems.filter((g) => g.sup);
+      h += `<tr><td>${ativa.map((g) => `<span class="gema ativa">${esc(g.nome)}${g.nivel ? " " + g.nivel : ""}</span>`).join("")}${s.grupo ? `<div class="mute">${esc(s.grupo)}</div>` : ""}</td>
+        <td>${sup.map((g) => `<span class="gema sup">${esc(g.nome)}</span>`).join("") || '<span class="mute">nenhum</span>'}</td>
+        <td>${sup.length ? esc(jewellerPara(sup.length)) : ""}</td></tr>`;
+    });
+    h += `</table></div>`;
+  }
+  return h;
+};
+
+TELAS.cfg = () => {
+  const lg = S.log || {};
+  return `<div class="grid2"><div class="painel"><h2>Log do jogo (Client.txt)</h2>
+    <p>${lg.ok ? `<span class="ok">Lendo:</span> ${esc(lg.path)}` : `<span class="warn">Não encontrei o Client.txt.</span> Ele fica na pasta <b>logs</b> dentro da pasta do Path of Exile 2.`}</p>
+    <button class="btn" data-a="log">Escolher o Client.txt</button>
+    <p class="mute">O programa só lê esse arquivo. Não aperta teclas no jogo, não lê a memória do jogo e não muda arquivos do jogo.</p></div>
+    <div class="painel"><h2>Overlay</h2><p>Mostra a área atual e os passos por cima do jogo (use o jogo em modo janela sem bordas).</p>
+    <button class="btn" data-a="ov">Abrir / fechar overlay</button> <span class="mute">Ctrl+Shift+O · Ctrl+Shift+T deixa o clique atravessar</span></div>
+    <div class="painel"><h2>Personagens</h2><p>Cada personagem tem o seu progresso. O programa troca sozinho pelo nome que aparece no log.</p>
+    <select id="perfSel">${Object.keys(S.perfis).map((n) => `<option ${n === S.perfil ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <button class="btn" data-a="perfil">Usar</button> <button class="btn" data-a="zerar">Zerar este personagem</button></div>
+    <div class="painel"><h2>Atualizações</h2><p>Versão da página: <b>${document.querySelector('meta[name="rush-version"]').content}</b>${APP && APP.appVersion ? " · programa " + esc(APP.appVersion()) : ""}</p>
+    <button class="btn" data-a="atualizar">Procurar atualização</button> <span id="updMsg" class="mute"></span>
+    <p class="mute">Dados do jogo: versão ${esc((D.fonte || "1.0"))}. Este programa não é oficial nem aprovado pela Grinding Gear Games.</p></div></div>`;
+};
+
+/* ---------- Cliques ---------- */
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-a]");
+  if (!el) return;
+  const a = el.dataset.a, p = P();
+  if (a === "ato") { S.atoVer = +el.dataset.n; salvar(); render(); }
+  if (a === "aqui") { const ar = AREAS.find((x) => x.k === el.dataset.k); if (ar) entrouEm(ar, "manual"); }
+  if (a === "avancar") passo(1);
+  if (a === "voltar") passo(-1);
+  if (a === "limparAviso") { p.avisoAto = 0; salvar(); render(); }
+  if (a === "log" && APP) { await APP.pickLog(); }
+  if (a === "ov" && APP) APP.toggleOverlay();
+  if (a === "perfil") { trocarPerfil(document.getElementById("perfSel").value); render(); }
+  if (a === "zerar" && confirm("Zerar o progresso de " + S.perfil + "?")) { S.perfis[S.perfil] = novoPerfil(); salvar(); render(); }
+  if (a === "atualizar" && APP) { const m = document.getElementById("updMsg"); m.textContent = "Procurando..."; const r = await APP.checkUpdate(); m.textContent = r && r.ok ? (r.nova ? "Atualizado para " + r.version + ". Feche e abra o programa." : "Você já tem a versão mais nova.") : "Não consegui verificar agora."; }
+  if (a === "pob") {
+    const m = document.getElementById("pobMsg"); m.textContent = "Lendo...";
+    try { p.build = lerBuild(await decodificarPob(document.getElementById("pobTxt").value)); salvar(); render(); }
+    catch (x) { m.textContent = "Não consegui ler: " + (x.message || x); }
+  }
+});
+document.addEventListener("change", (e) => {
+  const el = e.target, a = el.dataset && el.dataset.a, p = P();
+  if (a === "feito") { p.feitos[el.dataset.k] = el.checked; salvar(); render(); }
+  if (a === "rec") { p.rec[el.dataset.id] = el.checked; if (el.checked) delete p.recProv[el.dataset.id]; salvar(); render(); }
+  if (a === "prov") { p.prov[el.dataset.i] = el.checked; salvar(); render(); }
+});
+if (APP && APP.onPageUpdated) APP.onPageUpdated((r) => { if (r && r.nova) { const m = document.getElementById("updMsg"); if (m) m.textContent = "Versão " + r.version + " baixada. Feche e abra o programa."; } });
+
+/* ---------- Overlay ---------- */
+function renderOv() {
+  const p = P(), pr = proximoTexto(), o = document.getElementById("ov");
+  if (!pr) { o.innerHTML = `<div class="t">Rush PoE 2</div><div class="pe">Entre no jogo para começar.</div>`; return; }
+  const pend = recPendentes(pr.ar.ato, pr.ar.i);
+  o.innerHTML = `<div class="t">${esc(nomeArea(pr.ar))} <span class="pe">Ato ${pr.ar.ato}${pr.ar.nivel ? " · nv " + pr.ar.nivel : ""}${p.nivel ? " · você " + p.nivel : ""}</span></div>
+    <ol>${(pr.ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+    ${pr.ar.recompensa ? `<div class="warn">★ ${esc(pr.ar.recompensa)}</div>` : ""}
+    ${pend.length ? `<div class="bad">Falta neste ato: ${pend.map((r) => esc(r.valor)).join(" · ")}</div>` : ""}
+    ${textoAviso() ? `<div class="bad">⚠ ${esc(textoAviso())}</div>` : ""}
+    ${pr.prox ? `<div class="pe">Depois: ${esc(nomeArea(pr.prox))}</div>` : ""}
+    <div style="margin-top:4px"><button class="btn" data-a="voltar">◀</button> <button class="btn" data-a="avancar">▶</button></div>`;
+}
+if (OV) document.body.classList.add("ov");
+if (APP && APP.status) APP.status().then((s) => { S.log = s; render(); }).catch(() => {});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,753 @@
+{
+ "fonte_versao": "1.0",
+ "atos": [
+  {
+   "n": 4,
+   "cidade": {
+    "id": "G4_town",
+    "en": "Kingsmarch",
+    "pt": "Kingsmarch"
+   },
+   "niveis": "46-53",
+   "chefe_final": {
+    "en": "Tavakai, the Chieftain",
+    "pt": null
+   },
+   "areas": [
+    {
+     "id": "G4_town",
+     "en": "Kingsmarch",
+     "pt": "Kingsmarch",
+     "nivel": 53,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com o Makoru no cais para abrir o mapa das ilhas",
+      "As ilhas podem ser feitas em qualquer ordem; esta rota segue uma ordem comum de speedrun",
+      "O nível das ilhas sobe conforme a ordem em que você visita"
+     ],
+     "chefe": null,
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G4_7",
+     "en": "Shrike Island",
+     "pt": "Ilha dos Peneireiros",
+     "nivel": 46,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Atravesse a ilha até o ninho",
+      "Mate o Scourge of the Skies e volte ao barco"
+     ],
+     "chefe": {
+      "en": "Scourge of the Skies",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G4_5_1",
+     "en": "Abandoned Prison",
+     "pt": "Prisão Abandonada",
+     "nivel": 47,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache a capela e escolha o bônus de frasco da Deusa da Justiça",
+      "Siga até a entrada do Confinamento Solitário"
+     ],
+     "chefe": null,
+     "recompensa": "Bônus de recuperação de frasco (Deusa da Justiça; dá para trocar depois)"
+    },
+    {
+     "id": "G4_5_2",
+     "en": "Solitary Confinement",
+     "pt": "Confinamento Solitário",
+     "nivel": 48,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Desça até o fundo e mate o Prisioneiro",
+      "Volte ao barco pelo waypoint"
+     ],
+     "chefe": {
+      "en": "The Prisoner",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G4_3_1",
+     "en": "Whakapanu Island",
+     "pt": "Ilha Whakapanu",
+     "nivel": 48,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Corra pela praia até a entrada das Cavernas Cantoras",
+      "Opcional: o Great White One dá a Barbatana de Tubarão (leve à Kaimana em Ngakanu)"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G4_3_2",
+     "en": "Singing Caverns",
+     "pt": "Cavernas Cantoras",
+     "nivel": 49,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache e mate a Diamora no fundo da caverna",
+      "Volte ao barco"
+     ],
+     "chefe": {
+      "en": "Diamora, the Song of Death",
+      "pt": null
+     },
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G4_1_1",
+     "en": "Isle of Kin",
+     "pt": "Ilha da Família",
+     "nivel": 49,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Suba a ilha até a entrada das Galerias Vulcânicas"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G4_1_2",
+     "en": "Volcanic Warrens",
+     "pt": "Galerias Vulcânicas",
+     "nivel": 50,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Krutog, Lord of Kin",
+      "Abra a jaula e solte o Matiki; isso libera o Olho de Hinekora no barco"
+     ],
+     "chefe": {
+      "en": "Krutog, Lord of Kin",
+      "pt": null
+     },
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G4_4_1",
+     "en": "Eye of Hinekora",
+     "pt": "Olho de Hinekora",
+     "nivel": 50,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Siga o Matiki ilha adentro",
+      "Passe nos três testes (Ngamahu, Tawhoa, Tasalio) para ganhar as tatuagens",
+      "Entre no Salão dos Mortos"
+     ],
+     "chefe": null,
+     "recompensa": "Tatuagens de Ngamahu, Tawhoa e Tasalio (trocáveis na árvore passiva)"
+    },
+    {
+     "id": "G4_4_2",
+     "en": "Halls of the Dead",
+     "pt": "Salão dos Mortos",
+     "nivel": 51,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Pegue o bônus do Silent Hall (atrás do checkpoint) para +5% de mana",
+      "Vença o Yama the White",
+      "Siga para a Provação dos Ancestrais"
+     ],
+     "chefe": {
+      "en": "Yama the White",
+      "pt": null
+     },
+     "recompensa": "+5% de mana máxima (Silent Hall)"
+    },
+    {
+     "id": "G4_4_3",
+     "en": "Trial of the Ancestors",
+     "pt": "Provação dos Ancestrais",
+     "nivel": 51,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Complete a provação e fale com a Navali",
+      "Volte ao barco"
+     ],
+     "chefe": null,
+     "recompensa": "Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas"
+    },
+    {
+     "id": "G4_2_1",
+     "en": "Kedge Bay",
+     "pt": "Baía Ancoreta",
+     "nivel": 51,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Atravesse a baía até o Fim da Jornada"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G4_2_2",
+     "en": "Journey's End",
+     "pt": "Fim da Jornada",
+     "nivel": 52,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Capitão Hartlin e depois o Omniphobia",
+      "Liberte a Freya Hartlin e volte à cidade"
+     ],
+     "chefe": {
+      "en": "Captain Hartlin / Omniphobia",
+      "pt": null
+     },
+     "recompensa": "Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas (recebido ao voltar à cidade)",
+     "conferir": true
+    },
+    {
+     "id": "G4_8b",
+     "en": "Arastas",
+     "pt": "Arastas",
+     "nivel": 52,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com o missionário e mate o Torvian",
+      "Siga para A Excavação"
+     ],
+     "chefe": {
+      "en": "Torvian, Hand of the Saviour",
+      "pt": null
+     },
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G4_10",
+     "en": "The Excavation",
+     "pt": "A Excavação",
+     "nivel": 52,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Benedictus",
+      "Assista à cena com Tavakai e o Encapuzado e volte à cidade"
+     ],
+     "chefe": {
+      "en": "Benedictus, First Herald of Utopia",
+      "pt": "Benedictus, Arauto Primevo da Utopia"
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G4_11_1b",
+     "en": "Ngakanu",
+     "pt": "Ngakanu",
+     "nivel": 53,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Peça ao Rhodri para ir a Ngakanu",
+      "Atravesse a vila até o Coração da Tribo"
+     ],
+     "chefe": null,
+     "recompensa": null,
+     "conferir": true,
+     "ids_extra": [
+      "G4_11_1a"
+     ]
+    },
+    {
+     "id": "G4_11_2",
+     "en": "Heart of the Tribe",
+     "pt": "Coração da Tribo",
+     "nivel": 53,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Tavakai para fechar o ato",
+      "Volte a Kingsmarch e siga para Oriath"
+     ],
+     "chefe": {
+      "en": "Tavakai, the Chieftain",
+      "pt": null
+     },
+     "recompensa": null
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "cidade": {
+    "id": "G5_town",
+    "en": "The Hideaway",
+    "pt": "O Refúgio"
+   },
+   "niveis": "54-60",
+   "chefe_final": {
+    "en": "Lumerius, the Saviour",
+    "pt": "Lumerius, o Salvador"
+   },
+   "areas": [
+    {
+     "id": "G5_1",
+     "en": "Oriath Harbour",
+     "pt": "Porto de Oriath",
+     "nivel": 54,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Avance pelo porto e mate o Odyg",
+      "Entre no Refúgio"
+     ],
+     "chefe": {
+      "en": "Odyg, the Watch Sergeant",
+      "pt": "Odyg, o Sargento da Guarda"
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G5_town",
+     "en": "The Hideaway",
+     "pt": "O Refúgio",
+     "nivel": 60,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com o Cedrus, o Encapuzado e o Elwynian",
+      "Saia para as Favelas de Teópolis"
+     ],
+     "chefe": null,
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G5_2",
+     "en": "Slums of Theopolis",
+     "pt": "Favelas de Teópolis",
+     "nivel": 54,
+     "waypoint": false,
+     "opcional": false,
+     "passos": [
+      "Corra até a entrada das Cisternas (esta área não tem waypoint)",
+      "A Ursea é opcional"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G5_3_1",
+     "en": "The Cisterns",
+     "pt": "As Cisternas",
+     "nivel": 55,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative a roda d'água (Restoring the Supply) e mate o Vermin Lord",
+      "Pegue o frasco misterioso com o Elwynian no Refúgio"
+     ],
+     "chefe": {
+      "en": "The Vermin Lord",
+      "pt": "Lorde das Pragas"
+     },
+     "recompensa": "+5% de vida máxima (Frasco Misterioso)"
+    },
+    {
+     "id": "G5_5",
+     "en": "Plaza of Patrons",
+     "pt": "Esplanada dos Mecenas",
+     "nivel": 55,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Pegue a missão Dear Veronica",
+      "Ache as saídas para a Grande Arena e o Panteão Eterno"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G5_6",
+     "en": "The Grand Arena",
+     "pt": null,
+     "nivel": 56,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Mate o Thrax",
+      "Volte ao Refúgio e pegue o Livro de Especialização"
+     ],
+     "chefe": {
+      "en": "Thrax, Cyclops of Trarthus",
+      "pt": null
+     },
+     "recompensa": "Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas",
+     "conferir": true
+    },
+    {
+     "id": "G5_7",
+     "en": "Eternal Pantheon",
+     "pt": "Panteão Eterno",
+     "nivel": 56,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Atravesse o panteão até as Tumbas Santificadas",
+      "O Phanos é opcional"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G5_8_1",
+     "en": "The Hallowed Tombs",
+     "pt": "Tumbas Santificadas",
+     "nivel": 56,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache a entrada da Cripta Arruinada (Blighted Crypt)",
+      "Depois siga para os Jardins de Cecilia"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G5_8_2",
+     "en": "Blighted Crypt",
+     "pt": null,
+     "nivel": 58,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Destrua o Heart of the Blight",
+      "Pegue o Crânio de Gemcrust (+40 de Espírito)",
+      "No Refúgio, o Elwynian dá uma gema sem lapidação"
+     ],
+     "chefe": {
+      "en": "Heart of the Blight",
+      "pt": null
+     },
+     "recompensa": "+40 de Espírito (Gemcrust Skull) e gema de habilidade sem lapidação nível 14",
+     "conferir": true
+    },
+    {
+     "id": "G5_9",
+     "en": "Gardens of Cecilia",
+     "pt": "Jardins de Cecilia",
+     "nivel": 57,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Corra pelos jardins até as Propriedades Caídas"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G5_10",
+     "en": "Fallen Estates",
+     "pt": "Propriedades Caídas",
+     "nivel": 57,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache a entrada da Propriedade do Sumo Templário"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G5_11",
+     "en": "Estate of the High Templar",
+     "pt": "Propriedade do Sumo Templário",
+     "nivel": 58,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Siro",
+      "Siga para A Cripta Subterrânea"
+     ],
+     "chefe": {
+      "en": "Siro, the Tortured Beast",
+      "pt": "Siro, a Fera Torturada"
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G5_12",
+     "en": "The Undercroft",
+     "pt": "A Cripta Subterrânea",
+     "nivel": 58,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache a entrada do Den of Pleasure e a saída para o Berço dos Nove"
+     ],
+     "chefe": null,
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G5_4",
+     "en": "Den of Pleasure",
+     "pt": null,
+     "nivel": 59,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Complete o Theater of Flesh e mate o Armando",
+      "Pegue o Livro de Especialização"
+     ],
+     "chefe": {
+      "en": "Armando, the Showman",
+      "pt": null
+     },
+     "recompensa": "Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas (e 5 Rogue's Markers)",
+     "conferir": true
+    },
+    {
+     "id": "G5_13",
+     "en": "Cradle of the Nine",
+     "pt": "Berço dos Nove",
+     "nivel": 59,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Paulius",
+      "Siga para O Salão da Procissão"
+     ],
+     "chefe": {
+      "en": "Paulius, Protector of the Nine",
+      "pt": "Paulius, Protetor dos Nove"
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G5_14",
+     "en": "The Procession Hall",
+     "pt": "O Salão da Procissão",
+     "nivel": 59,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Nero",
+      "Siga para as Esplanadas Nobres"
+     ],
+     "chefe": {
+      "en": "Nero, Pontifex of Utopia",
+      "pt": "Nero, Pontífice da Utopia"
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G5_15",
+     "en": "Noble Terraces",
+     "pt": "Esplanadas Nobres",
+     "nivel": 60,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Magnus",
+      "Siga para a Praça do Salvador"
+     ],
+     "chefe": {
+      "en": "Magnus, Gavel of the Saviour",
+      "pt": "Magnus, Martelo do Salvador"
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G5_16",
+     "en": "Square of the Saviour",
+     "pt": "Praça do Salvador",
+     "nivel": 60,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Lumerius para fechar o ato",
+      "Assista à cena; você vai para o Ato 6"
+     ],
+     "chefe": {
+      "en": "Lumerius, the Saviour",
+      "pt": "Lumerius, o Salvador"
+     },
+     "recompensa": null
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "cidade": {
+    "id": "G6_town",
+    "en": "All That Remains",
+    "pt": "Tudo o que Resta"
+   },
+   "niveis": "61-64",
+   "chefe_final": {
+    "en": "The Beast",
+    "pt": null
+   },
+   "areas": [
+    {
+     "id": "G6_town",
+     "en": "All That Remains",
+     "pt": "Tudo o que Resta",
+     "nivel": 64,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com o Encapuzado para começar À Beira do Esquecimento",
+      "Entre na Extensão Corrompida"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G6_1",
+     "en": "Corrupted Expanse",
+     "pt": "Extensão Corrompida",
+     "nivel": 61,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Esta área é o centro dos sonhos",
+      "Ordem usada aqui: Doryani, Asala, Tavakai (qualquer ordem serve)",
+      "Volte aqui depois de cada sonho e fale com o Encapuzado"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G6_3",
+     "en": "Doryani's Dream",
+     "pt": "Sonho de Doryani",
+     "nivel": 61,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Doryani, the Prodigium",
+      "Abra o casulo e fale com o Doryani"
+     ],
+     "chefe": {
+      "en": "Doryani, the Prodigium",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G6_2",
+     "en": "Asala's Dream",
+     "pt": "Sonho de Asala",
+     "nivel": 62,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate a Asala, the Divine Sekhema (soltar a Kaladi é opcional)",
+      "Abra o casulo e fale com a Asala"
+     ],
+     "chefe": {
+      "en": "Asala, the Divine Sekhema",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G6_4",
+     "en": "Tavakai's Dream",
+     "pt": "Sonho de Tavakai",
+     "nivel": 63,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate o Tavakai, the Ngakuramakoi",
+      "Abra o casulo e fale com o Tavakai"
+     ],
+     "chefe": {
+      "en": "Tavakai, the Ngakuramakoi",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G6_5",
+     "en": "Oriana's Dream",
+     "pt": "Sonho de Oriana",
+     "nivel": 63,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Abre depois dos três sonhos: fale com o Encapuzado na Extensão",
+      "Mate a Oriana, the Fractured e pegue o Livro de Especialização"
+     ],
+     "chefe": {
+      "en": "Oriana, the Fractured",
+      "pt": null
+     },
+     "recompensa": "Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas"
+    },
+    {
+     "id": "G6_6_1",
+     "en": "Domain of the Beast",
+     "pt": "Domínio da Besta",
+     "nivel": 64,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Abra os cristais de Essência",
+      "Siga para o Nexus do Pesadelo"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G6_6_2",
+     "en": "Nexus of Nightmare",
+     "pt": "Nexus do Pesadelo",
+     "nivel": 64,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate a Besta (três fases)",
+      "Fale com o Doryani depois da luta"
+     ],
+     "chefe": {
+      "en": "The Beast",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G_Endgame_Town",
+     "en": "The Ziggurat Refuge",
+     "pt": "O Refúgio Zigurate",
+     "nivel": 65,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Vá pelo mapa do mundo até o Refúgio Zigurate",
+      "Fale com o Doryani e pegue o Livro de Especialização",
+      "Aqui começa o endgame (Atlas e Waystones)"
+     ],
+     "chefe": null,
+     "recompensa": "Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas"
+    }
+   ]
+  }
+ ]
+}

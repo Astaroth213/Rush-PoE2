@@ -1,0 +1,104 @@
+{
+  "pares": [
+    {
+      "pontos": "1-2",
+      "quando": "Ato 2 (Sekhemas) ou Ato 3 (Chaos)",
+      "opcoes": [
+        {
+          "provacao": "Trial of the Sekhemas",
+          "pt": null,
+          "chave": "Balbala's Barya",
+          "como": "Matar Balbala, the Traitor atrás da porta selada em Traitor's Passage; fazer 1 andar da provação pelo Mapa do Deserto na cidade do Ato 2"
+        },
+        {
+          "provacao": "Trial of Chaos",
+          "pt": null,
+          "chave": "Chimeral Inscribed Ultimatum",
+          "como": "Matar Xyclucian, the Chimera em Chimeral Wetlands e fazer 4 rodadas no Templo do Caos (mesma área)"
+        }
+      ]
+    },
+    {
+      "pontos": "3-4",
+      "quando": "Fim da campanha (Ato 3-6)",
+      "opcoes": [
+        {
+          "provacao": "Trial of the Sekhemas",
+          "pt": null,
+          "chave": "Djinn Barya nível 45+",
+          "como": "Fazer 2 andares"
+        },
+        {
+          "provacao": "Trial of Chaos",
+          "pt": null,
+          "chave": "Chimeral Inscribed Ultimatum (se já fez 1-2 no Sekhemas) ou Inscribed Ultimatum nível 60-74",
+          "como": "4 rodadas com a Chimeral, ou 7 rodadas com Ultimatum comum"
+        }
+      ],
+      "conferir": true
+    },
+    {
+      "pontos": "5-6",
+      "quando": "Fim da campanha / começo dos mapas",
+      "opcoes": [
+        {
+          "provacao": "Trial of the Sekhemas",
+          "pt": null,
+          "chave": "Djinn Barya nível 60+",
+          "como": "Fazer 3 andares"
+        },
+        {
+          "provacao": "Trial of Chaos",
+          "pt": null,
+          "chave": "Inscribed Ultimatum nível 75+ (Number of Trials: 10)",
+          "como": "Completar 10 rodadas"
+        }
+      ]
+    },
+    {
+      "pontos": "7-8",
+      "quando": "Mapas (endgame)",
+      "opcoes": [
+        {
+          "provacao": "Trial of the Sekhemas",
+          "pt": null,
+          "chave": "Djinn Barya nível 75+",
+          "como": "Fazer 4 andares e matar Zarokh, the Temporal"
+        },
+        {
+          "provacao": "Trial of Chaos",
+          "pt": null,
+          "chave": "Inscribed Ultimatum nível 75+ + Cowardly, Deadly e Victorious Fate",
+          "como": "Completar 10 rodadas, pôr os 3 Fates na porta e matar The Trialmaster"
+        }
+      ]
+    }
+  ],
+  "dicas": [
+    "Usar o Altar de Ascendência (Altar of Ascendancy) antes de sair da provação, senão os pontos não entram",
+    "Sekhemas: cada golpe tira Honra (vida + ES + Runic Ward; em 1.0 dano no Ward também conta); pular salas roxas e gastar a Sacred Water antes do chefe do andar",
+    "Sekhemas é melhor para quem luta de longe e desvia; Chaos para personagens que aguentam dano",
+    "Trial of Chaos: antes de cada sala escolhe-se 1 de 3 modificadores ruins; dá para parar após qualquer sala e manter as recompensas",
+    "Djinn Barya cai a partir do Ato 2 e Inscribed Ultimatum a partir do Ato 3; também dá para comprar de outros jogadores",
+    "Chimeral Inscribed Ultimatum pode ser reutilizado para tentar de novo"
+  ],
+  "locais": [
+    {
+      "provacao": "Trial of the Sekhemas",
+      "ato": 2,
+      "area_en": "Trial of the Sekhemas (pelo Mapa do Deserto na cidade)",
+      "area_id": "G2_13",
+      "nivel": null,
+      "conferir": true
+    },
+    {
+      "provacao": "Trial of Chaos",
+      "ato": 3,
+      "area_en": "Temple of Chaos (dentro de Chimeral Wetlands)",
+      "area_id": "G3_10_Airlock",
+      "nivel": null,
+      "conferir": true
+    }
+  ],
+  "fonte": "games.gg (guia 1.0, atualizado 28/12/2026); ids de área: poe2db via ExileXP"
+}

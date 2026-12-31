@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="rush-version" content="0.1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rush PoE 2</title>
+<style>
+:root{color-scheme:dark;--bg:#141110;--panel:#1e1a17;--line:#3a322b;--ink:#e9dfc8;--mute:#b3a68c;--gold:#d6a64a;--blue:#5aa0e6;--red:#d0473a;--green:#5fb36a;--yellow:#d8c24a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:#191512;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;color:var(--gold);letter-spacing:.5px}
+header .sub{color:var(--mute);font-size:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,.btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer;font:inherit}
+nav button.on,.btn.on{border-color:var(--gold);color:var(--gold)}
+.btn:hover,nav button:hover{border-color:var(--gold)}
+.btn.pri{background:#3a2a12;border-color:var(--gold);color:var(--gold)}
+main{padding:14px;max-width:1200px;margin:0 auto}
+.painel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 8px;color:var(--gold)}
+h3{font-size:14px;margin:10px 0 6px}
+.mute{color:var(--mute)}.ok{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#120f0d;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.chip b{color:var(--gold)}
+.areas{list-style:none;margin:0;padding:0}
+.area{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:8px 6px;border-bottom:1px solid #2a241f;align-items:start}
+.area.atual{background:#2a2012;border-left:3px solid var(--gold)}
+.area.feito .nome{color:var(--mute);text-decoration:line-through}
+.area .num{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.area .nome{font-weight:600}
+.area ol{margin:4px 0 0 18px;padding:0}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;color:var(--mute)}
+.tag.rec{border-color:var(--gold);color:var(--gold)}
+.tag.opc{border-color:#6b5a8a;color:#b9a3e0}
+.tag.conf{border-color:var(--yellow);color:var(--yellow)}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid #2a241f;padding:6px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12.5px}
+tr.feito td{color:var(--mute)}
+tr.provavel td:first-child::after{content:" (passou pela área)";color:var(--yellow);font-size:11px}
+textarea,input[type=text]{width:100%;background:#120f0d;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
+textarea{min-height:70px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.aviso{border-left:3px solid var(--yellow);padding:6px 10px;background:#2a2510;border-radius:4px;margin:6px 0}
+.aviso.bad{border-color:var(--red);background:#2b1512}
+.barra{height:8px;background:#120f0d;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.barra i{display:block;height:100%;background:var(--gold)}
+.gema{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 7px;margin:2px;font-size:12.5px}
+.gema.sup{border-color:#3d6a9a;color:#9cc4ee}
+.gema.ativa{border-color:var(--gold);color:var(--gold)}
+/* overlay */
+body.ov{background:transparent}
+body.ov header,body.ov main{display:none}
+#ov{display:none;padding:8px 10px;-webkit-app-region:drag;user-select:none}
+body.ov #ov{display:block;background:rgba(20,17,16,.92);min-height:100vh}
+#ov .t{color:var(--gold);font-weight:700;font-size:15px}
+#ov ol{margin:4px 0 4px 18px;padding:0}
+#ov .pe{font-size:12px;color:var(--mute)}
+#ov button{-webkit-app-region:no-drag}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Rush PoE 2</h1><div class="sub">Campanha do Path of Exile 2 (versão 1.0) · por Astaroth213</div></div>
+  <nav id="abas">
+    <button data-aba="rota">Rota</button>
+    <button data-aba="rec">Recompensas</button>
+    <button data-aba="prov">Ascendência</button>
+    <button data-aba="gemas">Gemas e build</button>
+    <button data-aba="cfg">Configurar</button>
+  </nav>
+  <div class="chips" id="resumo"></div>
+</header>
+<main id="main"></main>
+<div id="ov"></div>
+
+<script>
+/* Dados do jogo (montados de dados/*.json por ferramentas/montar.js) */
+const DADOS = /*DADOS*/{"fonte":"1.0","atos":[{"n":1,"cidade":{"id":"G1_town","en":"Clearfell Encampment","pt":"Acampamento Clearfell"},"niveis":"1-15","chefe_final":{"en":"Count Geonor","pt":null},"areas":[{"id":"G1_1","en":"The Riverbank","pt":"Margem do Rio","nivel":1,"waypoint":false,"opcional":false,"passos":["Pegue a arma inicial e siga o rio","Mate o Bloated Miller e entre no acampamento"],"chefe":{"en":"The Bloated Miller","pt":null},"recompensa":null},{"id":"G1_2","en":"Clearfell","pt":"Clearfell","nivel":2,"waypoint":true,"opcional":false,"passos":["Fale com Renly no acampamento e pegue a gema","Mate Beira of the Rotten Pack e use a cabeça (clique direito)","Ative o waypoint e siga para Grelwood"],"chefe":{"en":"Beira of the Rotten Pack","pt":null},"recompensa":"+10% resistência a frio (Head of the Winter Wolf)"},{"id":"G1_3","en":"Mud Burrow","pt":"Buraco de Lama","nivel":3,"waypoint":false,"opcional":true,"passos":["Opcional: mate The Devourer (gema de suporte com Renly)"],"chefe":{"en":"The Devourer","pt":null},"recompensa":null},{"id":"G1_4","en":"The Grelwood","pt":"Grelwood","nivel":4,"waypoint":true,"opcional":false,"passos":["Ative o waypoint da Tree of Souls","Siga para o Red Vale"],"chefe":null,"recompensa":null},{"id":"G1_5","en":"The Red Vale","pt":"O Vale Vermelho","nivel":5,"waypoint":true,"opcional":false,"passos":["Ative os 3 obeliscos de ferrugem e pegue as 3 runas","Mate The Rust King","Volte ao Grelwood e use os espetos rúnicos na Tree of Souls"],"chefe":{"en":"The Rust King","pt":null},"recompensa":null},{"id":"G1_6","en":"The Grim Tangle","pt":"O Emaranhado Cruel","nivel":6,"waypoint":true,"opcional":false,"passos":["Invoque a Una nas raízes para abrir o caminho","Ignore o Rotten Druid e vá ao cemitério"],"chefe":null,"recompensa":null},{"id":"G1_7","en":"Cemetery of the Eternals","pt":"O Cemitério dos Eternos","nivel":7,"waypoint":true,"opcional":false,"passos":["Ative o waypoint e fale com Lachlann","Faça o Mausoléu e a Tumba para pegar as 2 peças da chave","Abra o portão e mate Lachlann of Endless Lament"],"chefe":{"en":"Lachlann of Endless Lament","pt":null},"recompensa":null},{"id":"G1_8","en":"Mausoleum of the Praetor","pt":"Mausoléu do Pretor","nivel":8,"waypoint":true,"opcional":false,"passos":["Mate Draven e pegue a peça da chave"],"chefe":{"en":"Draven, the Eternal Praetor","pt":null},"recompensa":null},{"id":"G1_9","en":"Tomb of the Consort","pt":"A Tumba da Consorte","nivel":8,"waypoint":true,"opcional":false,"passos":["Mate Asinia e pegue a peça da chave","Volte ao cemitério pelo waypoint"],"chefe":{"en":"Asinia, the Praetor's Consort","pt":null},"recompensa":null},{"id":"G1_11","en":"Hunting Grounds","pt":"Campos de Caça","nivel":10,"waypoint":true,"opcional":false,"passos":["Mate The Crowbell e use o livro","Ative o waypoint e siga para Freythorn"],"chefe":{"en":"The Crowbell","pt":null},"recompensa":"2 pontos de passiva do conjunto de armas (Book of Specialisation)"},{"id":"G1_12","en":"Freythorn","pt":"Freythorn","nivel":11,"waypoint":true,"opcional":true,"passos":["Faça os 3 rituais","Mate The King in the Mists e use a Gembloom Skull","Volte aos Campos de Caça e siga para as Glebas"],"chefe":{"en":"The King in the Mists","pt":null},"recompensa":"+30 de Espírito (Gembloom Skull)"},{"id":"G1_13_1","en":"Ogham Farmlands","pt":"Glebas de Ogham","nivel":12,"waypoint":true,"opcional":false,"passos":["Ache o alaúde da Una numa cabana","Entregue o alaúde à Una no acampamento (pode ser depois, via portal)","Siga para a entrada do vilarejo"],"chefe":null,"recompensa":"2 pontos de passiva do conjunto de armas (The Lost Lute)"},{"id":"G1_13_2","en":"Ogham Village","pt":"Vilarejo de Ogham","nivel":13,"waypoint":true,"opcional":false,"passos":["Pegue as ferramentas do Renly se aparecer (libera a bancada de desmonte)","Mate The Executioner e liberte Leitis"],"chefe":{"en":"The Executioner","pt":null},"recompensa":null},{"id":"G1_14","en":"The Manor Ramparts","pt":"As Muralhas da Mansão","nivel":14,"waypoint":true,"opcional":false,"passos":["Fale com Leitis para pegar a gema","Corra até a entrada da mansão"],"chefe":null,"recompensa":null},{"id":"G1_15","en":"Ogham Manor","pt":"Mansão de Ogham","nivel":15,"waypoint":true,"opcional":false,"passos":["Mate Candlemass e pegue a essência","Mate Count Geonor","Fale com o Hooded One para ir ao Ato 2"],"chefe":{"en":"Count Geonor","pt":null},"recompensa":"+20 de vida máxima (Candlemass' Essence)"}]},{"n":2,"cidade":{"id":"G2_town","en":"The Ardura Caravan","pt":"A Caravana Ardura"},"niveis":"16-31","chefe_final":{"en":"Jamanra, the Abomination","pt":null},"areas":[{"id":"G2_1","en":"Vastiri Outskirts","pt":"Arredores de Vastiri","nivel":16,"waypoint":true,"opcional":false,"passos":["Mate Rathbreaker","Entre na Caravana Ardura"],"chefe":{"en":"Rathbreaker","pt":null},"recompensa":null},{"id":"G2_10_1","en":"Mawdun Quarry","pt":"Pedreira Mawdun","nivel":17,"waypoint":true,"opcional":false,"passos":["Use o mapa do deserto na caravana","Atravesse até a Mina Mawdun"],"chefe":null,"recompensa":null},{"id":"G2_10_2","en":"Mawdun Mine","pt":"Mina Mawdun","nivel":18,"waypoint":true,"opcional":false,"passos":["Mate Rudja e liberte Risu","Volte à caravana"],"chefe":{"en":"Rudja, the Dread Engineer","pt":null},"recompensa":null},{"id":"G2_2","en":"Traitor's Passage","pt":"Estreito da Traidora","nivel":19,"waypoint":true,"opcional":false,"passos":["Siga os selos amarelos até a prisão","Mate Balbala e pegue o Balbala's Barya (ascensão)","Siga até os Portões Halani"],"chefe":{"en":"Balbala, the Traitor","pt":null},"recompensa":null},{"id":"G2_3","en":"The Halani Gates","pt":"Os Portões Halani","nivel":20,"waypoint":true,"opcional":false,"passos":["Invoque a Asala e mate Jamanra","Volte à caravana e fale com Zarka"],"chefe":{"en":"Jamanra, the Risen King","pt":null},"recompensa":null},{"id":"G2_13","en":"Trial of the Sekhemas","pt":"Provação das Sekhemas","nivel":22,"waypoint":true,"opcional":true,"passos":["Vá pelo mapa do deserto e fale com Balbala","Coloque o Barya no altar e vença o 1º andar","Toque o Altar de Ascensão"],"chefe":null,"recompensa":"2 pontos de ascensão (1ª ascensão)","ids_extra":["Sanctum_1_Foyer_1"]},{"id":"G2_4_1","en":"Keth","pt":"Keth","nivel":21,"waypoint":true,"opcional":false,"passos":["Mate Kabala e use o livro","Pegue a relíquia Kabala","Siga para a Cidade Perdida"],"chefe":{"en":"Kabala, Constrictor Queen","pt":null},"recompensa":"2 pontos de passiva do conjunto de armas"},{"id":"G2_4_2","en":"The Lost City","pt":"A Cidade Perdida","nivel":22,"waypoint":true,"opcional":false,"passos":["Atravesse até os Santuários Enterrados"],"chefe":null,"recompensa":null},{"id":"G2_4_3","en":"Buried Shrines","pt":"Santuários Enterrados","nivel":23,"waypoint":true,"opcional":false,"passos":["Opcional: oferenda elemental (anel de resistência)","Mate Azarian","Pegue a Essência da Água e volte à caravana"],"chefe":{"en":"Azarian, the Forsaken Son","pt":null},"recompensa":null},{"id":"G2_5_1","en":"Mastodon Badlands","pt":"Sertão dos Mastodontes","nivel":21,"waypoint":true,"opcional":false,"passos":["Use o mapa do deserto","Ache a entrada dos Fossos de Ossos"],"chefe":null,"recompensa":null},{"id":"G2_5_2","en":"The Bone Pits","pt":"Os Fossos de Ossos","nivel":22,"waypoint":true,"opcional":false,"passos":["Mate Iktab e Ekbab e pegue as presas","Pegue a relíquia do clã Sol"],"chefe":{"en":"Ekbab, Ancient Steed","pt":null},"recompensa":null},{"id":"G2_6","en":"Valley of the Titans","pt":"Vale dos Titãs","nivel":21,"waypoint":true,"opcional":false,"passos":["Ative os 3 selos antigos","Ponha as 2 relíquias no altar e escolha o bônus","Entre na Gruta do Titã"],"chefe":null,"recompensa":"Votos Antigos: +1 espaço de charm e bônus à escolha (cargas ou duração)","conferir":true},{"id":"G2_7","en":"The Titan Grotto","pt":"A Gruta do Titã","nivel":22,"waypoint":true,"opcional":false,"passos":["Mate Zalmarath","Volte e toque a Trompa de Vastiri na caravana"],"chefe":{"en":"Zalmarath, the Colossus","pt":null},"recompensa":null},{"id":"G2_8","en":"Deshar","pt":"Deshar","nivel":28,"waypoint":true,"opcional":false,"passos":["Ache o Dekhara caído e pegue a carta","Siga para o Caminho do Luto"],"chefe":null,"recompensa":null},{"id":"G2_9_1","en":"Path of Mourning","pt":"Caminho do Luto","nivel":29,"waypoint":true,"opcional":false,"passos":["Entregue a carta ao Shambrin (cidade)","Siga para as Torres de Deshar"],"chefe":null,"recompensa":"2 pontos de passiva do conjunto de armas (Tradition's Toll)"},{"id":"G2_9_2","en":"The Spires of Deshar","pt":"As Torres de Deshar","nivel":30,"waypoint":true,"opcional":false,"passos":["Ative o santuário das Sisters of Garukhan","Mate Tor Gul","Fale com a Asala e use o mapa do deserto"],"chefe":{"en":"Tor Gul, the Defiler","pt":null},"recompensa":"+10% resistência a raio (Sisters of Garukhan)"},{"id":"G2_11","en":"The Dreadnought's Wake","pt":"O Despertar do Couraçado","nivel":30,"waypoint":true,"opcional":true,"passos":["Área nova na 1.0 ligada à caravana: conferir se faz parte da rota"],"chefe":null,"recompensa":null,"conferir":true},{"id":"G2_12","en":"Dreadnought","pt":"Couraçado","nivel":31,"waypoint":true,"opcional":false,"passos":["Atravesse as carroças até o trono","Mate Jamanra e fale com o Hooded One e a Asala","Viaje para o Pântano das Areias"],"chefe":{"en":"Jamanra, the Abomination","pt":null},"recompensa":null}]},{"n":3,"cidade":{"id":"G3_town","en":"Ziggurat Encampment","pt":"Acampamento Zigurate"},"niveis":"33-45","chefe_final":{"en":"Doryani, Royal Thaumaturge","pt":null},"areas":[{"id":"G3_1","en":"Sandswept Marsh","pt":"Pântano das Areias","nivel":33,"waypoint":true,"opcional":false,"passos":["Opcional: acampamento Orok (Lesser Jeweller's Orb)","Siga até o Acampamento Zigurate"],"chefe":null,"recompensa":null},{"id":"G3_3","en":"Jungle Ruins","pt":"Ruínas da Selva","nivel":34,"waypoint":true,"opcional":false,"passos":["Mate Mighty Silverfist e use o livro","Ache o mecanismo do canal e fale com Alva","Entre nas Criptas Venenosas"],"chefe":{"en":"Mighty Silverfist","pt":null},"recompensa":"2 pontos de passiva do conjunto de armas"},{"id":"G3_4","en":"The Venom Crypts","pt":"As Criptas Venenosas","nivel":35,"waypoint":true,"opcional":true,"passos":["Pegue o veneno no covil da sacerdotisa","Entregue ao Servi e escolha o bônus"],"chefe":null,"recompensa":"Venom Draught: 25% limiar de atordoamento, 30% limiar de ailment elemental ou 25% regeneração de mana","conferir":true},{"id":"G3_2_1","en":"Infested Barrens","pt":"Terras Infestadas","nivel":35,"waypoint":true,"opcional":false,"passos":["Fale com Sebastian no acampamento para abrir a saída","Siga para o Pantanal Quimérico"],"chefe":null,"recompensa":null},{"id":"G3_5","en":"Chimeral Wetlands","pt":"Pantanal Quimérico","nivel":36,"waypoint":true,"opcional":false,"passos":["Leia o diário no acampamento para marcar o Templo do Caos","Mate Xyclucian e pegue o Ultimatum","Siga para o Maquinário"],"chefe":{"en":"Xyclucian, the Chimera","pt":null},"recompensa":null},{"id":"G3_10_Airlock","en":"The Temple of Chaos","pt":"O Templo do Caos","nivel":38,"waypoint":true,"opcional":true,"passos":["Ponha o Ultimatum na oferenda (Provação do Caos)","Vença o chefe e toque o Altar de Ascensão"],"chefe":{"en":"The Trialmaster","pt":null},"recompensa":"2 pontos de ascensão","ids_extra":["G3_10"]},{"id":"G3_6_1","en":"Jiquani's Machinarium","pt":"Maquinário de Jiquani","nivel":37,"waypoint":true,"opcional":false,"passos":["Use os núcleos pequenos nos altares","Mate Blackjaw e use o Flame Core","Siga para o Santuário"],"chefe":{"en":"Blackjaw, the Remnant","pt":null},"recompensa":"+10% resistência a fogo (The Flame Core)"},{"id":"G3_6_2","en":"Jiquani's Sanctum","pt":"Santuário de Jiquani","nivel":38,"waypoint":true,"opcional":false,"passos":["Ponha os 2 núcleos médios nos geradores","Mate Zicoatl e pegue o núcleo grande","Volte e use o núcleo no mecanismo do canal"],"chefe":{"en":"Zicoatl, Warden of the Core","pt":null},"recompensa":null},{"id":"G3_2_2","en":"The Matlan Waterways","pt":"As Hidrovias Matlan","nivel":39,"waypoint":true,"opcional":false,"passos":["Puxe as alavancas para drenar os canais","Puxe a alavanca grande no fim"],"chefe":null,"recompensa":null,"conferir":true},{"id":"G3_7","en":"The Azak Bog","pt":"O Pântano Azak","nivel":40,"waypoint":true,"opcional":true,"passos":["Mate Ignagduk e use a Gemrot Skull"],"chefe":{"en":"Ignagduk, the Bog Witch","pt":null},"recompensa":"+30 de Espírito (Gemrot Skull)","conferir":true},{"id":"G3_8","en":"The Drowned City","pt":"A Cidade Submersa","nivel":40,"waypoint":true,"opcional":false,"passos":["Ative os waypoints do Cofre e do Ápice"],"chefe":null,"recompensa":null},{"id":"G3_9","en":"The Molten Vault","pt":"O Cofre Derretido","nivel":41,"waypoint":true,"opcional":true,"passos":["Opcional: mate Mektul (bancada de reforja)"],"chefe":{"en":"Mektul, the Forgemaster","pt":null},"recompensa":null},{"id":"G3_11","en":"Apex of Filth","pt":"Ápice da Imundície","nivel":41,"waypoint":true,"opcional":false,"passos":["Mate a Queen of Filth e pegue o ídolo","Volte à cidade e fale com Alva"],"chefe":{"en":"The Queen of Filth","pt":null},"recompensa":null},{"id":"G3_12","en":"Temple of Kopec","pt":"Templo de Kopec","nivel":42,"waypoint":false,"opcional":false,"passos":["Use o ídolo na porta sob o acampamento","Mate Ketzuli e entre no portal com Alva"],"chefe":{"en":"Ketzuli, High Priest of the Sun","pt":null},"recompensa":null},{"id":"G3_14","en":"Utzaal","pt":"Utzaal","nivel":43,"waypoint":true,"opcional":false,"passos":["Mate Viper Napuatzi","Pegue o Coração Sacrificial dos Vaal Goliaths"],"chefe":{"en":"Viper Napuatzi","pt":null},"recompensa":null},{"id":"G3_16","en":"Aggorat","pt":"Aggorat","nivel":44,"waypoint":true,"opcional":false,"passos":["Use o coração no altar de sacrifício","Siga para as Câmaras Sombrias"],"chefe":null,"recompensa":"2 pontos de passiva do conjunto de armas (Blood Sacrifice)"},{"id":"G3_17","en":"The Black Chambers","pt":"As Câmaras Sombrias","nivel":45,"waypoint":true,"opcional":false,"passos":["Mate Doryani (2 fases)","Fale com Doryani e Alva e viaje para Kingsmarch"],"chefe":{"en":"Doryani, Royal Thaumaturge","pt":null},"recompensa":null}]},{"n":4,"cidade":{"id":"G4_town","en":"Kingsmarch","pt":"Kingsmarch"},"niveis":"46-53","chefe_final":{"en":"Tavakai, the Chieftain","pt":null},"areas":[{"id":"G4_town","en":"Kingsmarch","pt":"Kingsmarch","nivel":53,"waypoint":true,"opcional":false,"passos":["Fale com o Makoru no cais para abrir o mapa das ilhas","As ilhas podem ser feitas em qualquer ordem; esta rota segue uma ordem comum de speedrun","O nível das ilhas sobe conforme a ordem em que você visita"],"chefe":null,"recompensa":null,"conferir":true},{"id":"G4_7","en":"Shrike Island","pt":"Ilha dos Peneireiros","nivel":46,"waypoint":true,"opcional":false,"passos":["Atravesse a ilha até o ninho","Mate o Scourge of the Skies e volte ao barco"],"chefe":{"en":"Scourge of the Skies","pt":null},"recompensa":null},{"id":"G4_5_1","en":"Abandoned Prison","pt":"Prisão Abandonada","nivel":47,"waypoint":true,"opcional":false,"passos":["Ache a capela e escolha o bônus de frasco da Deusa da Justiça","Siga até a entrada do Confinamento Solitário"],"chefe":null,"recompensa":"Bônus de recuperação de frasco (Deusa da Justiça; dá para trocar depois)"},{"id":"G4_5_2","en":"Solitary Confinement","pt":"Confinamento Solitário","nivel":48,"waypoint":true,"opcional":false,"passos":["Desça até o fundo e mate o Prisioneiro","Volte ao barco pelo waypoint"],"chefe":{"en":"The Prisoner","pt":null},"recompensa":null},{"id":"G4_3_1","en":"Whakapanu Island","pt":"Ilha Whakapanu","nivel":48,"waypoint":true,"opcional":false,"passos":["Corra pela praia até a entrada das Cavernas Cantoras","Opcional: o Great White One dá a Barbatana de Tubarão (leve à Kaimana em Ngakanu)"],"chefe":null,"recompensa":null},{"id":"G4_3_2","en":"Singing Caverns","pt":"Cavernas Cantoras","nivel":49,"waypoint":true,"opcional":false,"passos":["Ache e mate a Diamora no fundo da caverna","Volte ao barco"],"chefe":{"en":"Diamora, the Song of Death","pt":null},"recompensa":null,"conferir":true},{"id":"G4_1_1","en":"Isle of Kin","pt":"Ilha da Família","nivel":49,"waypoint":true,"opcional":false,"passos":["Suba a ilha até a entrada das Galerias Vulcânicas"],"chefe":null,"recompensa":null},{"id":"G4_1_2","en":"Volcanic Warrens","pt":"Galerias Vulcânicas","nivel":50,"waypoint":true,"opcional":false,"passos":["Mate o Krutog, Lord of Kin","Abra a jaula e solte o Matiki; isso libera o Olho de Hinekora no barco"],"chefe":{"en":"Krutog, Lord of Kin","pt":null},"recompensa":null,"conferir":true},{"id":"G4_4_1","en":"Eye of Hinekora","pt":"Olho de Hinekora","nivel":50,"waypoint":true,"opcional":false,"passos":["Siga o Matiki ilha adentro","Passe nos três testes (Ngamahu, Tawhoa, Tasalio) para ganhar as tatuagens","Entre no Salão dos Mortos"],"chefe":null,"recompensa":"Tatuagens de Ngamahu, Tawhoa e Tasalio (trocáveis na árvore passiva)"},{"id":"G4_4_2","en":"Halls of the Dead","pt":"Salão dos Mortos","nivel":51,"waypoint":true,"opcional":false,"passos":["Pegue o bônus do Silent Hall (atrás do checkpoint) para +5% de mana","Vença o Yama the White","Siga para a Provação dos Ancestrais"],"chefe":{"en":"Yama the White","pt":null},"recompensa":"+5% de mana máxima (Silent Hall)"},{"id":"G4_4_3","en":"Trial of the Ancestors","pt":"Provação dos Ancestrais","nivel":51,"waypoint":true,"opcional":false,"passos":["Complete a provação e fale com a Navali","Volte ao barco"],"chefe":null,"recompensa":"Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas"},{"id":"G4_2_1","en":"Kedge Bay","pt":"Baía Ancoreta","nivel":51,"waypoint":true,"opcional":false,"passos":["Atravesse a baía até o Fim da Jornada"],"chefe":null,"recompensa":null},{"id":"G4_2_2","en":"Journey's End","pt":"Fim da Jornada","nivel":52,"waypoint":true,"opcional":false,"passos":["Mate o Capitão Hartlin e depois o Omniphobia","Liberte a Freya Hartlin e volte à cidade"],"chefe":{"en":"Captain Hartlin / Omniphobia","pt":null},"recompensa":"Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas (recebido ao voltar à cidade)","conferir":true},{"id":"G4_8b","en":"Arastas","pt":"Arastas","nivel":52,"waypoint":true,"opcional":false,"passos":["Fale com o missionário e mate o Torvian","Siga para A Excavação"],"chefe":{"en":"Torvian, Hand of the Saviour","pt":null},"recompensa":null,"conferir":true},{"id":"G4_10","en":"The Excavation","pt":"A Excavação","nivel":52,"waypoint":true,"opcional":false,"passos":["Mate o Benedictus","Assista à cena com Tavakai e o Encapuzado e volte à cidade"],"chefe":{"en":"Benedictus, First Herald of Utopia","pt":"Benedictus, Arauto Primevo da Utopia"},"recompensa":null},{"id":"G4_11_1b","en":"Ngakanu","pt":"Ngakanu","nivel":53,"waypoint":true,"opcional":false,"passos":["Peça ao Rhodri para ir a Ngakanu","Atravesse a vila até o Coração da Tribo"],"chefe":null,"recompensa":null,"conferir":true,"ids_extra":["G4_11_1a"]},{"id":"G4_11_2","en":"Heart of the Tribe","pt":"Coração da Tribo","nivel":53,"waypoint":true,"opcional":false,"passos":["Mate o Tavakai para fechar o ato","Volte a Kingsmarch e siga para Oriath"],"chefe":{"en":"Tavakai, the Chieftain","pt":null},"recompensa":null}]},{"n":5,"cidade":{"id":"G5_town","en":"The Hideaway","pt":"O Refúgio"},"niveis":"54-60","chefe_final":{"en":"Lumerius, the Saviour","pt":"Lumerius, o Salvador"},"areas":[{"id":"G5_1","en":"Oriath Harbour","pt":"Porto de Oriath","nivel":54,"waypoint":true,"opcional":false,"passos":["Avance pelo porto e mate o Odyg","Entre no Refúgio"],"chefe":{"en":"Odyg, the Watch Sergeant","pt":"Odyg, o Sargento da Guarda"},"recompensa":null},{"id":"G5_town","en":"The Hideaway","pt":"O Refúgio","nivel":60,"waypoint":true,"opcional":false,"passos":["Fale com o Cedrus, o Encapuzado e o Elwynian","Saia para as Favelas de Teópolis"],"chefe":null,"recompensa":null,"conferir":true},{"id":"G5_2","en":"Slums of Theopolis","pt":"Favelas de Teópolis","nivel":54,"waypoint":false,"opcional":false,"passos":["Corra até a entrada das Cisternas (esta área não tem waypoint)","A Ursea é opcional"],"chefe":null,"recompensa":null},{"id":"G5_3_1","en":"The Cisterns","pt":"As Cisternas","nivel":55,"waypoint":true,"opcional":false,"passos":["Ative a roda d'água (Restoring the Supply) e mate o Vermin Lord","Pegue o frasco misterioso com o Elwynian no Refúgio"],"chefe":{"en":"The Vermin Lord","pt":"Lorde das Pragas"},"recompensa":"+5% de vida máxima (Frasco Misterioso)"},{"id":"G5_5","en":"Plaza of Patrons","pt":"Esplanada dos Mecenas","nivel":55,"waypoint":true,"opcional":false,"passos":["Pegue a missão Dear Veronica","Ache as saídas para a Grande Arena e o Panteão Eterno"],"chefe":null,"recompensa":null},{"id":"G5_6","en":"The Grand Arena","pt":null,"nivel":56,"waypoint":true,"opcional":true,"passos":["Mate o Thrax","Volte ao Refúgio e pegue o Livro de Especialização"],"chefe":{"en":"Thrax, Cyclops of Trarthus","pt":null},"recompensa":"Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas","conferir":true},{"id":"G5_7","en":"Eternal Pantheon","pt":"Panteão Eterno","nivel":56,"waypoint":true,"opcional":false,"passos":["Atravesse o panteão até as Tumbas Santificadas","O Phanos é opcional"],"chefe":null,"recompensa":null},{"id":"G5_8_1","en":"The Hallowed Tombs","pt":"Tumbas Santificadas","nivel":56,"waypoint":true,"opcional":false,"passos":["Ache a entrada da Cripta Arruinada (Blighted Crypt)","Depois siga para os Jardins de Cecilia"],"chefe":null,"recompensa":null},{"id":"G5_8_2","en":"Blighted Crypt","pt":null,"nivel":58,"waypoint":true,"opcional":true,"passos":["Destrua o Heart of the Blight","Pegue o Crânio de Gemcrust (+40 de Espírito)","No Refúgio, o Elwynian dá uma gema sem lapidação"],"chefe":{"en":"Heart of the Blight","pt":null},"recompensa":"+40 de Espírito (Gemcrust Skull) e gema de habilidade sem lapidação nível 14","conferir":true},{"id":"G5_9","en":"Gardens of Cecilia","pt":"Jardins de Cecilia","nivel":57,"waypoint":true,"opcional":false,"passos":["Corra pelos jardins até as Propriedades Caídas"],"chefe":null,"recompensa":null},{"id":"G5_10","en":"Fallen Estates","pt":"Propriedades Caídas","nivel":57,"waypoint":true,"opcional":false,"passos":["Ache a entrada da Propriedade do Sumo Templário"],"chefe":null,"recompensa":null},{"id":"G5_11","en":"Estate of the High Templar","pt":"Propriedade do Sumo Templário","nivel":58,"waypoint":true,"opcional":false,"passos":["Mate o Siro","Siga para A Cripta Subterrânea"],"chefe":{"en":"Siro, the Tortured Beast","pt":"Siro, a Fera Torturada"},"recompensa":null},{"id":"G5_12","en":"The Undercroft","pt":"A Cripta Subterrânea","nivel":58,"waypoint":true,"opcional":false,"passos":["Ache a entrada do Den of Pleasure e a saída para o Berço dos Nove"],"chefe":null,"recompensa":null,"conferir":true},{"id":"G5_4","en":"Den of Pleasure","pt":null,"nivel":59,"waypoint":true,"opcional":true,"passos":["Complete o Theater of Flesh e mate o Armando","Pegue o Livro de Especialização"],"chefe":{"en":"Armando, the Showman","pt":null},"recompensa":"Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas (e 5 Rogue's Markers)","conferir":true},{"id":"G5_13","en":"Cradle of the Nine","pt":"Berço dos Nove","nivel":59,"waypoint":true,"opcional":false,"passos":["Mate o Paulius","Siga para O Salão da Procissão"],"chefe":{"en":"Paulius, Protector of the Nine","pt":"Paulius, Protetor dos Nove"},"recompensa":null},{"id":"G5_14","en":"The Procession Hall","pt":"O Salão da Procissão","nivel":59,"waypoint":true,"opcional":false,"passos":["Mate o Nero","Siga para as Esplanadas Nobres"],"chefe":{"en":"Nero, Pontifex of Utopia","pt":"Nero, Pontífice da Utopia"},"recompensa":null},{"id":"G5_15","en":"Noble Terraces","pt":"Esplanadas Nobres","nivel":60,"waypoint":true,"opcional":false,"passos":["Mate o Magnus","Siga para a Praça do Salvador"],"chefe":{"en":"Magnus, Gavel of the Saviour","pt":"Magnus, Martelo do Salvador"},"recompensa":null},{"id":"G5_16","en":"Square of the Saviour","pt":"Praça do Salvador","nivel":60,"waypoint":true,"opcional":false,"passos":["Mate o Lumerius para fechar o ato","Assista à cena; você vai para o Ato 6"],"chefe":{"en":"Lumerius, the Saviour","pt":"Lumerius, o Salvador"},"recompensa":null}]},{"n":6,"cidade":{"id":"G6_town","en":"All That Remains","pt":"Tudo o que Resta"},"niveis":"61-64","chefe_final":{"en":"The Beast","pt":null},"areas":[{"id":"G6_town","en":"All That Remains","pt":"Tudo o que Resta","nivel":64,"waypoint":true,"opcional":false,"passos":["Fale com o Encapuzado para começar À Beira do Esquecimento","Entre na Extensão Corrompida"],"chefe":null,"recompensa":null},{"id":"G6_1","en":"Corrupted Expanse","pt":"Extensão Corrompida","nivel":61,"waypoint":true,"opcional":false,"passos":["Esta área é o centro dos sonhos","Ordem usada aqui: Doryani, Asala, Tavakai (qualquer ordem serve)","Volte aqui depois de cada sonho e fale com o Encapuzado"],"chefe":null,"recompensa":null},{"id":"G6_3","en":"Doryani's Dream","pt":"Sonho de Doryani","nivel":61,"waypoint":true,"opcional":false,"passos":["Mate o Doryani, the Prodigium","Abra o casulo e fale com o Doryani"],"chefe":{"en":"Doryani, the Prodigium","pt":null},"recompensa":null},{"id":"G6_2","en":"Asala's Dream","pt":"Sonho de Asala","nivel":62,"waypoint":true,"opcional":false,"passos":["Mate a Asala, the Divine Sekhema (soltar a Kaladi é opcional)","Abra o casulo e fale com a Asala"],"chefe":{"en":"Asala, the Divine Sekhema","pt":null},"recompensa":null},{"id":"G6_4","en":"Tavakai's Dream","pt":"Sonho de Tavakai","nivel":63,"waypoint":true,"opcional":false,"passos":["Mate o Tavakai, the Ngakuramakoi","Abra o casulo e fale com o Tavakai"],"chefe":{"en":"Tavakai, the Ngakuramakoi","pt":null},"recompensa":null},{"id":"G6_5","en":"Oriana's Dream","pt":"Sonho de Oriana","nivel":63,"waypoint":true,"opcional":false,"passos":["Abre depois dos três sonhos: fale com o Encapuzado na Extensão","Mate a Oriana, the Fractured e pegue o Livro de Especialização"],"chefe":{"en":"Oriana, the Fractured","pt":null},"recompensa":"Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas"},{"id":"G6_6_1","en":"Domain of the Beast","pt":"Domínio da Besta","nivel":64,"waypoint":true,"opcional":false,"passos":["Abra os cristais de Essência","Siga para o Nexus do Pesadelo"],"chefe":null,"recompensa":null},{"id":"G6_6_2","en":"Nexus of Nightmare","pt":"Nexus do Pesadelo","nivel":64,"waypoint":true,"opcional":false,"passos":["Mate a Besta (três fases)","Fale com o Doryani depois da luta"],"chefe":{"en":"The Beast","pt":null},"recompensa":null},{"id":"G_Endgame_Town","en":"The Ziggurat Refuge","pt":"O Refúgio Zigurate","nivel":65,"waypoint":true,"opcional":false,"passos":["Vá pelo mapa do mundo até o Refúgio Zigurate","Fale com o Doryani e pegue o Livro de Especialização","Aqui começa o endgame (Atlas e Waystones)"],"chefe":null,"recompensa":"Livro de Especialização: +2 pontos passivos e +2 pontos de conjunto de armas"}]}],"recompensas":[{"id":"a1_beira","ato":1,"area_en":"Clearfell","area_pt":null,"area_id":"G1_2","tipo":"resistencia","valor":"+10% resistência a frio","como":"Matar Beira of the Rotten Pack e usar a Head of the Winter Wolf","missao_en":null,"perdivel":false,"conferir":true},{"id":"a1_crowbell","ato":1,"area_en":"Hunting Grounds","area_pt":"Campos de Caça","area_id":"G1_11","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Achar a arena com fosso (área lateral) e matar Crowbell; ler o livro que cai","missao_en":null,"perdivel":true},{"id":"a1_king_mists","ato":1,"area_en":"Freythorn","area_pt":"Freythorn","area_id":"G1_12","tipo":"espirito","valor":"+30 Espírito","como":"Área opcional: ativar os altares de Ritual, matar The King in the Mists e usar a Gembloom Skull","missao_en":"The King in the Mists","perdivel":true},{"id":"a1_una_lute","ato":1,"area_en":"Ogham Farmlands","area_pt":"Glebas de Ogham","area_id":"G1_13_1","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Achar o alaúde (Una's Lute) na área e levar para a Una","missao_en":"The Lost Lute","perdivel":true},{"id":"a1_candlemass","ato":1,"area_en":"Ogham Manor","area_pt":null,"area_id":"G1_15","tipo":"vida","valor":"+20 de vida máxima","como":"Ler o Psalm of Madness, matar Candlemass e usar a Candlemass' Essence","missao_en":null,"perdivel":false,"conferir":true},{"id":"a2_kabala","ato":2,"area_en":"Keth","area_pt":null,"area_id":"G2_4_1","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Matar Kabala, Constrictor Queen no buraco subterrâneo de Keth","missao_en":null,"perdivel":true,"conferir":true},{"id":"a2_shambrin","ato":2,"area_en":"Deshar","area_pt":null,"area_id":"G2_8","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Pegar a Final Letter do Fallen Dekhara e entregar ao Shambrin","missao_en":"Tradition's Toll","perdivel":true,"conferir":true},{"id":"a2_garukhan","ato":2,"area_en":"The Spires of Deshar","area_pt":null,"area_id":"G2_9_2","tipo":"resistencia","valor":"+10% resistência a raio","como":"Rezar no santuário Sisters of Garukhan","missao_en":null,"perdivel":true,"conferir":true},{"id":"a2_reliquias","ato":2,"area_en":"Valley of the Titans","area_pt":null,"area_id":"G2_6","tipo":"outro","valor":"+1 espaço de amuleto (charm) + escolha: 30% mais cargas de amuleto OU 30% mais duração de efeito de amuleto","como":"Colocar as relíquias Kabala Clan e Sun Clan no Relic Altar; a escolha pode ser trocada no altar","missao_en":"Ancient Vows","perdivel":true,"conferir":true},{"id":"a3_silverfist","ato":3,"area_en":"Jungle Ruins","area_pt":null,"area_id":"G3_3","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Matar Mighty Silverfist","missao_en":null,"perdivel":false,"conferir":true},{"id":"a3_venom","ato":3,"area_en":"The Venom Crypts","area_pt":null,"area_id":"G3_4","tipo":"outro","valor":"Escolha: 25% limiar de atordoamento OU 30% limiar de ailment elemental OU 25% regeneração de mana","como":"Levar o Corpse-snake Venom para o Servi e beber a poção (Venom Draught); em 1.0 dá para trocar na tela de passivas","missao_en":"The Slithering Dead","perdivel":true,"conferir":true},{"id":"a3_ignagduk","ato":3,"area_en":"Azak Bog","area_pt":null,"area_id":"G3_7","tipo":"espirito","valor":"+30 Espírito","como":"Área lateral saindo de Matlan Waterways: matar Ignagduk, the Bog Witch e usar a Gemrot Skull","missao_en":null,"perdivel":true,"conferir":true},{"id":"a3_blackjaw","ato":3,"area_en":"Jiquani's Machinarium","area_pt":null,"area_id":"G3_6_1","tipo":"resistencia","valor":"+10% resistência a fogo","como":"Abrir a sala do Blackjaw com um Small Soul Core, matar e usar o Flame Core","missao_en":null,"perdivel":true,"conferir":true},{"id":"a3_aggorat","ato":3,"area_en":"Aggorat","area_pt":null,"area_id":"G3_16","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"No passado (Aggorat), colocar um Sacrificial Heart no altar Blood Sacrifice","missao_en":"Blood Sacrifice","perdivel":true,"conferir":true},{"id":"a4_omniphobia","ato":4,"area_en":"Journey's End","area_pt":null,"area_id":"G4_2_2","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Matar Omniphobia, Fear Manifest e falar com o Tujen (Mist-shrouded Tome)","missao_en":"Dark Mists","perdivel":true,"conferir":true},{"id":"a4_yama","ato":4,"area_en":"Halls of the Dead","area_pt":null,"area_id":"G4_4_2","tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Matar Yama the White, entregar a Silver Coin para a Navali e encontrar a Hinekora","missao_en":null,"perdivel":false,"conferir":true},{"id":"a4_navali_mana","ato":4,"area_en":"Eye of Hinekora","area_pt":null,"area_id":"G4_4_1","tipo":"mana","valor":"+5% mana máxima","como":"Achar o Silent Hall perto do fim da área","missao_en":"Navali's Rest","perdivel":true,"conferir":true},{"id":"a4_tatuagens","ato":4,"area_en":"Halls of the Dead","area_pt":null,"area_id":"G4_4_2","tipo":"outro","valor":"3 tatuagens: +5 Destreza ou +5% res. raio; +5 Inteligência ou +5% res. frio; +5 Força ou +5% res. fogo","como":"Passar nos três testes ancestrais (Tawhoa, Tasalio, Ngamahu) e escolher uma opção em cada","missao_en":null,"perdivel":true,"conferir":true},{"id":"a4_deusa_justica","ato":4,"area_en":"Abandoned Prison","area_pt":null,"area_id":"G4_5_1","tipo":"outro","valor":"30% mais recuperação de vida OU de mana dos frascos (trocável)","como":"Falar com a Goddess of Justice na capela da prisão","missao_en":"Goddess of Justice","perdivel":true,"conferir":true},{"id":"a4_kaom_rakiata","ato":4,"area_en":"Whakapanu Island","area_pt":null,"area_id":"G4_3_1","tipo":"outro","valor":"Escolha: Kaom's Lesson (mais Armadura, Evasão e Escudo de Energia) OU Rakiata's Lesson (armadura contra dano elemental, Deflexão e recarga de ES mais rápida)","como":"Matar The Great White One e levar a Shark Fin para a Kaimana","missao_en":"Tribal Medicine","perdivel":true,"conferir":true,"nota":"valores exatos das lições não encontrados"},{"id":"a5_cisternas","ato":5,"area_en":"The Cisterns","area_pt":null,"area_id":null,"tipo":"vida","valor":"+5% vida máxima","como":"Destruir os ninhos de barata na roda d'água e beber o Mysterious Vial que o Elwynian entrega no Hideaway","missao_en":"Restoring the Supply","perdivel":true,"conferir":true},{"id":"a5_veronica","ato":5,"area_en":"The Grand Arena","area_pt":null,"area_id":null,"tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Área lateral: matar Thrax, pegar a Veronica e receber o Book of Specialisation (Cedrus/Elwynian)","missao_en":"Dear Veronica","perdivel":true,"conferir":true},{"id":"a5_gemcrust","ato":5,"area_en":"Blighted Crypt","area_pt":null,"area_id":"G5_8_2","tipo":"espirito","valor":"+40 Espírito","como":"Área lateral: destruir o Heart of the Blight e usar a Gemcrust Skull (também dá gema bruta nível 14)","missao_en":"The Blighted","perdivel":true,"conferir":true},{"id":"a5_armando","ato":5,"area_en":"Den of Pleasure","area_pt":null,"area_id":null,"tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Área lateral (Theater of Flesh): matar Armando, the Showman e ler o livro","missao_en":"Pleasure and Pain","perdivel":true,"conferir":true},{"id":"a6_oriana","ato":6,"area_en":"Oriana's Dream","area_pt":null,"area_id":null,"tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Matar Oriana, the Fractured e ler o Book of Specialisation","missao_en":null,"perdivel":false,"conferir":true},{"id":"a6_beast","ato":6,"area_en":"Nexus of Nightmare","area_pt":null,"area_id":null,"tipo":"pontos","valor":"+2 pontos de passiva de conjunto de armas","como":"Matar The Beast e falar com o Doryani no Ziggurat Refuge; ler o livro","missao_en":null,"perdivel":false,"conferir":true}],"provacoes":{"pares":[{"pontos":"1-2","quando":"Ato 2 (Sekhemas) ou Ato 3 (Chaos)","opcoes":[{"provacao":"Trial of the Sekhemas","pt":null,"chave":"Balbala's Barya","como":"Matar Balbala, the Traitor atrás da porta selada em Traitor's Passage; fazer 1 andar da provação pelo Mapa do Deserto na cidade do Ato 2"},{"provacao":"Trial of Chaos","pt":null,"chave":"Chimeral Inscribed Ultimatum","como":"Matar Xyclucian, the Chimera em Chimeral Wetlands e fazer 4 rodadas no Templo do Caos (mesma área)"}]},{"pontos":"3-4","quando":"Fim da campanha (Ato 3-6)","opcoes":[{"provacao":"Trial of the Sekhemas","pt":null,"chave":"Djinn Barya nível 45+","como":"Fazer 2 andares"},{"provacao":"Trial of Chaos","pt":null,"chave":"Chimeral Inscribed Ultimatum (se já fez 1-2 no Sekhemas) ou Inscribed Ultimatum nível 60-74","como":"4 rodadas com a Chimeral, ou 7 rodadas com Ultimatum comum"}],"conferir":true},{"pontos":"5-6","quando":"Fim da campanha / começo dos mapas","opcoes":[{"provacao":"Trial of the Sekhemas","pt":null,"chave":"Djinn Barya nível 60+","como":"Fazer 3 andares"},{"provacao":"Trial of Chaos","pt":null,"chave":"Inscribed Ultimatum nível 75+ (Number of Trials: 10)","como":"Completar 10 rodadas"}]},{"pontos":"7-8","quando":"Mapas (endgame)","opcoes":[{"provacao":"Trial of the Sekhemas","pt":null,"chave":"Djinn Barya nível 75+","como":"Fazer 4 andares e matar Zarokh, the Temporal"},{"provacao":"Trial of Chaos","pt":null,"chave":"Inscribed Ultimatum nível 75+ + Cowardly, Deadly e Victorious Fate","como":"Completar 10 rodadas, pôr os 3 Fates na porta e matar The Trialmaster"}]}],"dicas":["Usar o Altar de Ascendência (Altar of Ascendancy) antes de sair da provação, senão os pontos não entram","Sekhemas: cada golpe tira Honra (vida + ES + Runic Ward; em 1.0 dano no Ward também conta); pular salas roxas e gastar a Sacred Water antes do chefe do andar","Sekhemas é melhor para quem luta de longe e desvia; Chaos para personagens que aguentam dano","Trial of Chaos: antes de cada sala escolhe-se 1 de 3 modificadores ruins; dá para parar após qualquer sala e manter as recompensas","Djinn Barya cai a partir do Ato 2 e Inscribed Ultimatum a partir do Ato 3; também dá para comprar de outros jogadores","Chimeral Inscribed Ultimatum pode ser reutilizado para tentar de novo"],"locais":[{"provacao":"Trial of the Sekhemas","ato":2,"area_en":"Trial of the Sekhemas (pelo Mapa do Deserto na cidade)","area_id":"G2_13","nivel":null,"conferir":true},{"provacao":"Trial of Chaos","ato":3,"area_en":"Temple of Chaos (dentro de Chimeral Wetlands)","area_id":"G3_10_Airlock","nivel":null,"conferir":true}],"fonte":"games.gg (guia 1.0, atualizado 28/12/2026); ids de área: poe2db via ExileXP"},"gemas":{"jeweller":[{"orbe":"Lesser Jeweller's Orb","pt":null,"encaixes":3},{"orbe":"Greater Jeweller's Orb","pt":null,"encaixes":4},{"orbe":"Perfect Jeweller's Orb","pt":null,"encaixes":5}],"encaixes_iniciais":2,"encaixes_ativos":9,"nivel_gema_por_nivel_personagem":null,"conferir_nivel_gema":true,"tabela_candidata_nao_verificada":[[1,1],[2,3],[3,6],[4,10],[5,14],[6,18],[7,22],[8,26],[9,31],[10,36],[11,41],[12,46],[13,52],[14,58],[15,64],[16,66],[17,72],[18,78],[19,84],[20,90]],"uncut_skill_nivel_item":[[1,1],[2,4],[3,7],[4,11],[5,15],[6,19],[7,23],[8,27],[9,32],[10,37],[11,42],[12,47],[13,53],[14,59],[15,62],[16,62],[17,62],[18,62],[19,62],[20,62]],"suporte_tiers":[{"tier":1,"nivel_bruta":1,"nivel_item":1},{"tier":2,"nivel_bruta":2,"nivel_item":16},{"tier":3,"nivel_bruta":3,"nivel_item":33},{"tier":4,"nivel_bruta":4,"nivel_item":45},{"tier":5,"nivel_bruta":5,"nivel_item":55}],"conferir_tiers":true,"espirito":"Espírito é um recurso fixo (100 vindo da campanha) que as gemas de Espírito, auras/buffs permanentes e minions reservam enquanto ficam ativos. Gema de Espírito vem de Uncut Spirit Gem.","dicas":["Hooded One desfaz gemas de habilidade e de suporte por ouro, devolvendo uma gema bruta do mesmo nível (1.0)","Toda habilidade começa com 2 encaixes de suporte; os Jeweller's Orbs aumentam até 5","Uma gema bruta de nível N cria uma gema nova ou sobe uma gema existente até o nível N","The Blighted (Ato 5) dá uma gema bruta de nível 14","Em 1.0 cajados dão até +4 em gemas de feitiço e varinhas até +3 (prefixo)"],"uncut_por_area":"A gema bruta de habilidade de nível N só cai em área com nível igual ou maior ao nível de item da tabela (ex.: nível 10 a partir de área 37; nível 14 a partir de 59; 15-20 a partir de 62, já nos mapas). Suporte: tier 2 a partir de área 16, tier 3 de 33, tier 4 de 45, tier 5 de 55.","fonte":"poe2db (Uncut Skill/Support Gems, consulta 12/2026); mobalytics; conquestcapped notas 1.0"}}/*FIM*/;
+</script>
+<script>
+"use strict";
+const APP = window.poeApp || null, OV = location.hash === "#overlay";
+const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sa = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^the /, "").replace(/[^a-z0-9]+/g, " ").trim();
+const D = DADOS || { atos: [], recompensas: [], provacoes: {}, gemas: {} };
+
+/* ---------- Áreas com chave única ---------- */
+const AREAS = [];
+D.atos.forEach((a) => (a.areas || []).forEach((ar, i) => { ar.ato = a.n; ar.i = i; ar.k = a.n + ":" + i; AREAS.push(ar); }));
+const POR_ID = {}, POR_NOME = {};
+AREAS.forEach((ar) => { [ar.id, ...(ar.ids_extra || [])].forEach((id) => { if (id) POR_ID[String(id).toLowerCase()] = POR_ID[String(id).toLowerCase()] || ar; }); [ar.en, ar.pt].forEach((n) => { if (n) POR_NOME[sa(n)] = POR_NOME[sa(n)] || ar; }); });
+D.atos.forEach((a) => { if (a.cidade) { if (a.cidade.id) POR_ID["cid:" + String(a.cidade.id).toLowerCase()] = a.n; [a.cidade.en, a.cidade.pt].forEach((n) => { if (n) POR_NOME["cid:" + sa(n)] = a.n; }); } });
+const nomeArea = (ar) => ar ? (ar.pt ? ar.pt + (ar.en && sa(ar.en) !== sa(ar.pt) ? " (" + ar.en + ")" : "") : ar.en) : "";
+
+/* ---------- Estado e perfis ---------- */
+const CH = "rushPoe2";
+let S;
+try { S = JSON.parse(localStorage.getItem(CH)) || null; } catch (e) { S = null; }
+if (!S) S = { perfil: "Principal", perfis: {}, aba: "rota", atoVer: 1 };
+const novoPerfil = () => ({ feitos: {}, rec: {}, recProv: {}, prov: {}, atual: null, nivel: 0, build: null, avisoAto: 0 });
+function textoAviso() {
+  const p = P();
+  if (!p.avisoAto) return "";
+  const falta = recPendentes(p.avisoAto);
+  return falta.length ? "Você saiu do Ato " + p.avisoAto + " sem marcar: " + falta.map((r) => r.valor + " (" + (r.area_pt || r.area_en) + ")").join(" · ") : "";
+}
+if (!S.perfis[S.perfil]) S.perfis[S.perfil] = novoPerfil();
+const P = () => S.perfis[S.perfil];
+const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) {} };
+window.addEventListener("storage", (e) => { if (e.key === CH) { try { S = JSON.parse(e.newValue); render(); } catch (x) {} } });
+
+/* ---------- Recompensas: totais ---------- */
+const num = (t) => { const m = String(t || "").match(/[+]?(\d+)/); return m ? +m[1] : 0; };
+function totais() {
+  const p = P(), t = { pontos: 0, pontosMax: 0, esp: 0, espMax: 0, res: { frio: 0, raio: 0, fogo: 0 } };
+  D.recompensas.forEach((r) => {
+    const v = num(r.valor), feito = !!p.rec[r.id];
+    if (r.tipo === "pontos") { t.pontosMax += v; if (feito) t.pontos += v; }
+    if (r.tipo === "espirito") { t.espMax += v; if (feito) t.esp += v; }
+    if (r.tipo === "resistencia" && feito) { const x = sa(r.valor); if (/fri|cold/.test(x)) t.res.frio += v; if (/rai|light|eletr/.test(x)) t.res.raio += v; if (/fog|fire/.test(x)) t.res.fogo += v; }
+  });
+  return t;
+}
+function recPendentes(ato, ateIdx) {
+  const p = P();
+  return D.recompensas.filter((r) => r.ato === ato && !p.rec[r.id] && (ateIdx == null || idxDaRec(r) <= ateIdx));
+}
+function idxDaRec(r) { const ar = areaDaRec(r); return ar ? ar.i : 999; }
+function areaDaRec(r) {
+  if (r.area_id && POR_ID[String(r.area_id).toLowerCase()]) return POR_ID[String(r.area_id).toLowerCase()];
+  return POR_NOME[sa(r.area_en)] || POR_NOME[sa(r.area_pt)] || null;
+}
+
+/* ---------- Log do jogo ---------- */
+function entrouEm(ar, via) {
+  const p = P();
+  const ant = p.atual ? AREAS.find((x) => x.k === p.atual) : null;
+  p.atual = ar.k;
+  // áreas anteriores do mesmo ato ficam feitas; a de antes ganha "feito"
+  AREAS.forEach((x) => { if (x.ato === ar.ato && x.i < ar.i && !x.opcional) p.feitos[x.k] = true; if (x.ato < ar.ato) p.feitos[x.k] = true; });
+  // recompensas desta área: marcadas como "passou pela área" (confirme com um clique)
+  D.recompensas.forEach((r) => { const ra = areaDaRec(r); if (ra && ra.k === ar.k && !p.rec[r.id]) p.recProv[r.id] = true; });
+  if (ant && ant.ato < ar.ato) p.avisoAto = ant.ato;
+  S.atoVer = ar.ato;
+  salvar(); render();
+}
+function entrouCidade(ato) {
+  const p = P();
+  const ant = p.atual ? AREAS.find((x) => x.k === p.atual) : null;
+  if (ant && ato > ant.ato) { p.avisoAto = ant.ato; salvar(); render(); }
+}
+if (APP && APP.onLog) APP.onLog((d) => {
+  if (!d) return;
+  if (d.type === "status") { S.log = d; render(); return; }
+  if (d.type === "init") { if (d.char) trocarPerfil(d.char, true); if (d.level) P().nivel = d.level; if (d.aid) tratarId(d.aid); salvar(); render(); return; }
+  if (d.type === "gen") { tratarId(d.id); return; }
+  if (d.type === "area") { const ar = POR_NOME[sa(d.name)]; if (ar && !ar.id) entrouEm(ar, "nome"); else if (POR_NOME["cid:" + sa(d.name)]) entrouCidade(POR_NOME["cid:" + sa(d.name)]); return; }
+  if (d.type === "pontos") { marcarPontos(d); return; }
+  if (d.type === "level") { if (d.char) trocarPerfil(d.char, true); P().nivel = d.level; salvar(); render(); }
+});
+/* "You have received N Weapon Set Passive Skill Points": marca sozinha a recompensa de pontos da área atual (ou a mais próxima antes dela no ato) */
+function marcarPontos(d) {
+  if (!/weapon set/i.test(d.tipo || "")) return;
+  const p = P(), ar = p.atual ? AREAS.find((x) => x.k === p.atual) : null;
+  if (!ar) return;
+  const cand = D.recompensas.filter((r) => r.tipo === "pontos" && r.ato === ar.ato && !p.rec[r.id]);
+  const aqui = cand.find((r) => { const ra = areaDaRec(r); return ra && ra.k === ar.k; });
+  const r = aqui || cand.filter((r) => idxDaRec(r) <= ar.i).sort((a, b) => idxDaRec(b) - idxDaRec(a))[0] || cand[0];
+  if (r) { p.rec[r.id] = true; delete p.recProv[r.id]; salvar(); render(); }
+}
+function tratarId(id) {
+  const k = String(id || "").toLowerCase();
+  if (POR_ID[k]) entrouEm(POR_ID[k], "id");
+  else if (POR_ID["cid:" + k]) entrouCidade(POR_ID["cid:" + k]);
+}
+function trocarPerfil(nome, auto) {
+  if (!nome) return;
+  if (auto && S.perfil === nome) return;
+  if (!S.perfis[nome]) S.perfis[nome] = novoPerfil();
+  S.perfil = nome; salvar();
+}
+if (APP && APP.onCmd) APP.onCmd((c) => { if (c === "next") passo(1); if (c === "prev") passo(-1); });
+function passo(dir) {
+  const p = P();
+  let i = p.atual ? AREAS.findIndex((x) => x.k === p.atual) : -1;
+  i = Math.max(0, Math.min(AREAS.length - 1, i + dir));
+  if (dir > 0 && p.atual) p.feitos[p.atual] = true;
+  p.atual = AREAS[i].k; S.atoVer = AREAS[i].ato; salvar(); render();
+}
+
+/* ---------- Telas ---------- */
+const TELAS = {};
+function render() {
+  if (OV) { renderOv(); return; }
+  document.querySelectorAll("#abas button").forEach((b) => b.classList.toggle("on", b.dataset.aba === S.aba));
+  const t = totais(), p = P();
+  document.getElementById("resumo").innerHTML =
+    `<span class="chip">Personagem <b>${esc(S.perfil)}</b>${p.nivel ? " · nível <b>" + p.nivel + "</b>" : ""}</span>` +
+    `<span class="chip">Espírito <b>${t.esp}/${t.espMax || 100}</b></span>` +
+    `<span class="chip">Pontos de campanha <b>${t.pontos}/${t.pontosMax || 24}</b></span>` +
+    `<span class="chip">Resist. extra <b>${t.res.frio}% frio · ${t.res.raio}% raio · ${t.res.fogo}% fogo</b></span>` +
+    `<span class="chip ${S.log && S.log.ok ? "ok" : "warn"}">${S.log && S.log.ok ? "Lendo o log do jogo" : "Log do jogo não encontrado"}</span>`;
+  document.getElementById("main").innerHTML = (TELAS[S.aba] || TELAS.rota)();
+}
+document.getElementById("abas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.aba = b.dataset.aba; salvar(); render(); } });
+
+function proximoTexto() {
+  const p = P(), ar = p.atual ? AREAS.find((x) => x.k === p.atual) : AREAS[0];
+  if (!ar) return null;
+  const prox = AREAS[AREAS.indexOf(ar) + 1];
+  return { ar, prox };
+}
+
+TELAS.rota = () => {
+  const p = P(), atoN = S.atoVer || 1, ato = D.atos.find((a) => a.n === atoN);
+  if (!D.atos.length) return `<div class="painel">Os dados da rota ainda não foram carregados.</div>`;
+  const pr = proximoTexto();
+  let h = "";
+  if (textoAviso()) h += `<div class="aviso bad">⚠ ${esc(textoAviso())} <button class="btn" data-a="limparAviso">Ok</button></div>`;
+  if (pr) {
+    const nivelAviso = p.nivel && pr.ar.nivel && p.nivel < pr.ar.nivel - 3 ? `<div class="aviso">Você está no nível ${p.nivel} e esta área é nível ${pr.ar.nivel}: cuidado, considere matar mais monstros antes do chefe.</div>` : "";
+    h += `<div class="painel"><h2>Agora: ${esc(nomeArea(pr.ar))} <span class="tag">Ato ${pr.ar.ato}</span>${pr.ar.nivel ? `<span class="tag">nível ${pr.ar.nivel}</span>` : ""}</h2>
+      <ol>${(pr.ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${nivelAviso}
+      ${pr.prox ? `<div class="mute">Depois: ${esc(nomeArea(pr.prox))}</div>` : `<div class="ok">Fim da campanha! Próximo passo: o endgame.</div>`}
+      <div style="margin-top:8px"><button class="btn" data-a="voltar">◀ Passo anterior</button> <button class="btn pri" data-a="avancar">Próximo passo ▶</button> <span class="mute">(Ctrl+Shift+→ / ← também funcionam no jogo)</span></div></div>`;
+  }
+  h += `<div class="painel"><div class="chips">${D.atos.map((a) => `<button class="btn ${a.n === atoN ? "on" : ""}" data-a="ato" data-n="${a.n}">Ato ${a.n}</button>`).join("")}</div>`;
+  if (ato) {
+    h += `<h2 style="margin-top:10px">Ato ${ato.n}${ato.niveis ? ` <span class="tag">níveis ${esc(ato.niveis)}</span>` : ""}</h2>
+      <div class="mute">Cidade: ${esc(ato.cidade ? (ato.cidade.pt || ato.cidade.en) : "")}${ato.chefe_final ? " · Chefe final: " + esc(ato.chefe_final.pt || ato.chefe_final.en) : ""}</div><ul class="areas">`;
+    (ato.areas || []).forEach((ar, i) => {
+      const rec = D.recompensas.filter((r) => { const ra = areaDaRec(r); return ra && ra.k === ar.k; });
+      h += `<li class="area ${p.atual === ar.k ? "atual" : ""} ${p.feitos[ar.k] ? "feito" : ""}">
+        <div class="num">${i + 1}</div>
+        <div><span class="nome">${esc(nomeArea(ar))}</span>${ar.nivel ? `<span class="tag">nv ${ar.nivel}</span>` : ""}${ar.waypoint ? `<span class="tag">portal</span>` : ""}${ar.opcional ? `<span class="tag opc">opcional</span>` : ""}${ar.recompensa || rec.length ? `<span class="tag rec">recompensa</span>` : ""}${ar.conferir ? `<span class="tag conf">conferir</span>` : ""}
+          <ol>${(ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+          ${ar.chefe && (ar.chefe.en || ar.chefe.pt) ? `<div class="mute">Chefe: ${esc(ar.chefe.pt || ar.chefe.en)}</div>` : ""}
+          ${ar.recompensa ? `<div class="warn">★ ${esc(ar.recompensa)}</div>` : ""}</div>
+        <div><button class="btn" data-a="aqui" data-k="${ar.k}">Estou aqui</button> <input type="checkbox" data-a="feito" data-k="${ar.k}" ${p.feitos[ar.k] ? "checked" : ""} title="Feito"></div></li>`;
+    });
+    h += `</ul>`;
+  }
+  return h + `</div>`;
+};
+
+TELAS.rec = () => {
+  const p = P(), t = totais();
+  let h = `<div class="painel"><h2>Recompensas permanentes da campanha</h2>
+    <p class="mute">Elas não aparecem em lugar nenhum se você esquecer. O programa marca em amarelo quando você passa pela área; clique para confirmar que pegou. No jogo, o comando <b>/passives</b> mostra quantos pontos você já tem.</p>
+    <div class="grid2"><div>Espírito ${t.esp}/${t.espMax}<div class="barra"><i style="width:${t.espMax ? (t.esp / t.espMax) * 100 : 0}%"></i></div></div>
+    <div>Pontos ${t.pontos}/${t.pontosMax}<div class="barra"><i style="width:${t.pontosMax ? (t.pontos / t.pontosMax) * 100 : 0}%"></i></div></div></div></div>`;
+  D.atos.forEach((a) => {
+    const lista = D.recompensas.filter((r) => r.ato === a.n);
+    if (!lista.length) return;
+    h += `<div class="painel"><h3>Ato ${a.n}</h3><table><tr><th>Peguei</th><th>Recompensa</th><th>Onde</th><th>Como</th></tr>`;
+    lista.forEach((r) => {
+      h += `<tr class="${p.rec[r.id] ? "feito" : p.recProv[r.id] ? "provavel" : ""}"><td><input type="checkbox" data-a="rec" data-id="${esc(r.id)}" ${p.rec[r.id] ? "checked" : ""}></td>
+        <td><b>${esc(r.valor)}</b>${r.perdivel ? ` <span class="tag conf">fácil de perder</span>` : ""}${r.conferir ? ` <span class="tag conf">conferir</span>` : ""}</td>
+        <td>${esc(r.area_pt || r.area_en || "")}${r.area_pt && r.area_en ? `<div class="mute">${esc(r.area_en)}</div>` : ""}</td><td>${esc(r.como || "")}</td></tr>`;
+    });
+    h += `</table></div>`;
+  });
+  return h;
+};
+
+TELAS.prov = () => {
+  const p = P(), pv = D.provacoes || {};
+  let h = `<div class="painel"><h2>Ascendência: os 8 pontos</h2><p class="mute">São 4 pares de 2 pontos. Os dois primeiros pares vêm na campanha (Ato 2 e Ato 3); os outros dois, no endgame. Você pode misturar as duas provações.</p>`;
+  (pv.pares || []).forEach((par, i) => {
+    h += `<div class="painel" style="background:#191512"><label><input type="checkbox" data-a="prov" data-i="${i}" ${p.prov[i] ? "checked" : ""}> <b>Pontos ${esc(par.pontos)}</b> <span class="mute">· ${esc(par.quando || "")}</span></label><ul>`;
+    (par.opcoes || []).forEach((o) => { h += `<li><b>${esc(o.pt || o.provacao)}</b>${o.chave ? " · chave: " + esc(o.chave) : ""}<div class="mute">${esc(o.como || "")}</div></li>`; });
+    h += `</ul></div>`;
+  });
+  if ((pv.locais || []).length) h += `<h3>Onde ficam</h3><ul>${pv.locais.map((l) => `<li>${esc(l.pt || l.provacao)}: Ato ${l.ato}, ${esc(l.area_pt || l.area_en || "")}${l.nivel ? " (nível " + l.nivel + ")" : ""}</li>`).join("")}</ul>`;
+  if ((pv.dicas || []).length) h += `<h3>Dicas</h3><ul>${pv.dicas.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>`;
+  return h + `</div>`;
+};
+
+/* ---------- Path of Building (PoE 2) ---------- */
+async function decodificarPob(txt) {
+  txt = String(txt || "").trim();
+  if (/^https?:\/\//.test(txt)) {
+    const u = new URL(txt);
+    let raw = txt;
+    if (u.hostname.endsWith("pobb.in")) raw = "https://pobb.in" + u.pathname.replace(/\/$/, "") + "/raw";
+    else if (u.hostname.endsWith("pastebin.com")) raw = "https://pastebin.com/raw" + u.pathname.replace(/^\/raw/, "");
+    if (!window.pobNet) throw new Error("Abra pelo programa para importar links.");
+    txt = (await window.pobNet.get(raw)).trim();
+  }
+  if (txt.startsWith("<")) return txt;
+  const b64 = txt.replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+  const bin = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const ds = new DecompressionStream("deflate");
+  const out = await new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
+  return out;
+}
+function lerBuild(xml) {
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Código do Path of Building inválido.");
+  const b = doc.querySelector("Build");
+  const r = { classe: b && b.getAttribute("className"), asc: b && b.getAttribute("ascendClassName"), nivel: b && +b.getAttribute("level"), skills: [], pontos: 0, arvore: "" };
+  const sets = doc.querySelectorAll("Skills SkillSet");
+  const skills = sets.length ? sets[0].querySelectorAll("Skill") : doc.querySelectorAll("Skills Skill");
+  skills.forEach((s) => {
+    if (s.getAttribute("enabled") === "false") return;
+    const gems = [...s.querySelectorAll("Gem")].filter((g) => g.getAttribute("enabled") !== "false").map((g) => {
+      const id = (g.getAttribute("skillId") || g.getAttribute("gemId") || "");
+      const nome = g.getAttribute("nameSpec") || id;
+      return { nome, nivel: +g.getAttribute("level") || 0, sup: /support/i.test(id) || /^Support/.test(g.getAttribute("gemId") || "") };
+    });
+    if (!gems.length) return;
+    if (!gems.some((g) => !g.sup)) gems[0].sup = false;
+    r.skills.push({ grupo: s.getAttribute("label") || "", slot: s.getAttribute("slot") || "", gems });
+  });
+  const spec = doc.querySelector("Tree Spec");
+  if (spec) { r.pontos = (spec.getAttribute("nodes") || "").split(",").filter(Boolean).length; r.arvore = spec.getAttribute("treeVersion") || ""; }
+  return r;
+}
+function jewellerPara(n) {
+  const j = (D.gemas && D.gemas.jeweller) || [];
+  const ini = (D.gemas && D.gemas.encaixes_iniciais) || 2;
+  if (n <= ini) return "já cabe nos " + ini + " encaixes iniciais";
+  const o = j.find((x) => (x.encaixes || 0) >= n);
+  return o ? "precisa de " + (o.pt || o.orbe) + " (" + o.encaixes + " encaixes)" : "precisa de " + n + " encaixes";
+}
+function nivelGemaMax(nv) {
+  const t = D.gemas && D.gemas.nivel_gema_por_nivel_personagem;
+  if (!Array.isArray(t) || !nv) return null;
+  let max = null, prox = null;
+  t.forEach(([g, c]) => { if (nv >= c) max = Math.max(max || 0, g); else if (!prox || c < prox[1]) prox = [g, c]; });
+  return { max, prox };
+}
+TELAS.gemas = () => {
+  const p = P(), b = p.build, G = D.gemas || {};
+  let h = `<div class="grid2"><div class="painel"><h2>Importar build do Path of Building (PoE 2)</h2>
+    <p class="mute">Cole o código ou um link do pobb.in. Use o Path of Building do PoE 2 versão 0.25 ou mais nova (a primeira com a versão 1.0 do jogo).</p>
+    <textarea id="pobTxt" placeholder="Código ou link do pobb.in"></textarea>
+    <div style="margin-top:6px"><button class="btn pri" data-a="pob">Importar</button> <span id="pobMsg" class="mute"></span></div></div>`;
+  const nv = nivelGemaMax(p.nivel);
+  h += `<div class="painel"><h2>Plano de gemas</h2>
+    ${p.nivel ? `<p>Seu nível: <b>${p.nivel}</b>.${nv && nv.max ? ` Você já pode usar gemas até o nível <b>${nv.max}</b>.` : ""}${nv && nv.prox ? ` No nível ${nv.prox[1]} libera gema nível ${nv.prox[0]}: corte ou suba suas gemas com uma gema bruta desse nível.` : ""}</p>` : `<p class="mute">O nível aparece sozinho quando o programa lê o log do jogo.</p>`}
+    <ul>
+      <li>As gemas vêm de <b>gemas brutas</b> (Uncut). Clique com o direito numa gema bruta para cortar a habilidade que quiser; uma bruta de nível maior sobe o nível de uma gema que você já tem.</li>
+      <li>Os suportes ficam na própria gema. Toda gema começa com ${G.encaixes_iniciais || 2} encaixes.${(G.jeweller || []).length ? " Mais encaixes: " + G.jeweller.map((j) => esc(j.pt || j.orbe) + " = " + j.encaixes).join(", ") + "." : ""}</li>
+      ${(G.dicas || []).map((d) => `<li>${esc(d)}</li>`).join("")}
+    </ul>${G.espirito ? `<p class="mute">Espírito: ${esc(G.espirito)}</p>` : ""}</div></div>`;
+  if (b) {
+    h += `<div class="painel"><h2>${esc(b.asc || b.classe || "Build")}${b.nivel ? ` <span class="tag">nível ${b.nivel} no PoB</span>` : ""}${b.arvore ? ` <span class="tag">árvore ${esc(b.arvore)}</span>` : ""}</h2>
+      ${b.arvore && !/^1/.test(b.arvore) ? `<div class="aviso">Esta build usa a árvore ${esc(b.arvore)}, anterior à 1.0. Pode ter passivas e gemas que mudaram.</div>` : ""}
+      ${b.pontos ? `<p>Passivas marcadas na árvore: <b>${b.pontos}</b>. A campanha completa dá <b>${totais().pontosMax || 24}</b> pontos extras de conjunto de armas, além dos pontos por nível.</p>` : ""}
+      <table><tr><th>Habilidade</th><th>Suportes</th><th>Encaixes</th></tr>`;
+    b.skills.forEach((s) => {
+      const ativa = s.gems.filter((g) => !g.sup), sup = s.gems.filter((g) => g.sup);
+      h += `<tr><td>${ativa.map((g) => `<span class="gema ativa">${esc(g.nome)}${g.nivel ? " " + g.nivel : ""}</span>`).join("")}${s.grupo ? `<div class="mute">${esc(s.grupo)}</div>` : ""}</td>
+        <td>${sup.map((g) => `<span class="gema sup">${esc(g.nome)}</span>`).join("") || '<span class="mute">nenhum</span>'}</td>
+        <td>${sup.length ? esc(jewellerPara(sup.length)) : ""}</td></tr>`;
+    });
+    h += `</table></div>`;
+  }
+  return h;
+};
+
+TELAS.cfg = () => {
+  const lg = S.log || {};
+  return `<div class="grid2"><div class="painel"><h2>Log do jogo (Client.txt)</h2>
+    <p>${lg.ok ? `<span class="ok">Lendo:</span> ${esc(lg.path)}` : `<span class="warn">Não encontrei o Client.txt.</span> Ele fica na pasta <b>logs</b> dentro da pasta do Path of Exile 2.`}</p>
+    <button class="btn" data-a="log">Escolher o Client.txt</button>
+    <p class="mute">O programa só lê esse arquivo. Não aperta teclas no jogo, não lê a memória do jogo e não muda arquivos do jogo.</p></div>
+    <div class="painel"><h2>Overlay</h2><p>Mostra a área atual e os passos por cima do jogo (use o jogo em modo janela sem bordas).</p>
+    <button class="btn" data-a="ov">Abrir / fechar overlay</button> <span class="mute">Ctrl+Shift+O · Ctrl+Shift+T deixa o clique atravessar</span></div>
+    <div class="painel"><h2>Personagens</h2><p>Cada personagem tem o seu progresso. O programa troca sozinho pelo nome que aparece no log.</p>
+    <select id="perfSel">${Object.keys(S.perfis).map((n) => `<option ${n === S.perfil ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <button class="btn" data-a="perfil">Usar</button> <button class="btn" data-a="zerar">Zerar este personagem</button></div>
+    <div class="painel"><h2>Atualizações</h2><p>Versão da página: <b>${document.querySelector('meta[name="rush-version"]').content}</b>${APP && APP.appVersion ? " · programa " + esc(APP.appVersion()) : ""}</p>
+    <button class="btn" data-a="atualizar">Procurar atualização</button> <span id="updMsg" class="mute"></span>
+    <p class="mute">Dados do jogo: versão ${esc((D.fonte || "1.0"))}. Este programa não é oficial nem aprovado pela Grinding Gear Games.</p></div></div>`;
+};
+
+/* ---------- Cliques ---------- */
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-a]");
+  if (!el) return;
+  const a = el.dataset.a, p = P();
+  if (a === "ato") { S.atoVer = +el.dataset.n; salvar(); render(); }
+  if (a === "aqui") { const ar = AREAS.find((x) => x.k === el.dataset.k); if (ar) entrouEm(ar, "manual"); }
+  if (a === "avancar") passo(1);
+  if (a === "voltar") passo(-1);
+  if (a === "limparAviso") { p.avisoAto = 0; salvar(); render(); }
+  if (a === "log" && APP) { await APP.pickLog(); }
+  if (a === "ov" && APP) APP.toggleOverlay();
+  if (a === "perfil") { trocarPerfil(document.getElementById("perfSel").value); render(); }
+  if (a === "zerar" && confirm("Zerar o progresso de " + S.perfil + "?")) { S.perfis[S.perfil] = novoPerfil(); salvar(); render(); }
+  if (a === "atualizar" && APP) { const m = document.getElementById("updMsg"); m.textContent = "Procurando..."; const r = await APP.checkUpdate(); m.textContent = r && r.ok ? (r.nova ? "Atualizado para " + r.version + ". Feche e abra o programa." : "Você já tem a versão mais nova.") : "Não consegui verificar agora."; }
+  if (a === "pob") {
+    const m = document.getElementById("pobMsg"); m.textContent = "Lendo...";
+    try { p.build = lerBuild(await decodificarPob(document.getElementById("pobTxt").value)); salvar(); render(); }
+    catch (x) { m.textContent = "Não consegui ler: " + (x.message || x); }
+  }
+});
+document.addEventListener("change", (e) => {
+  const el = e.target, a = el.dataset && el.dataset.a, p = P();
+  if (a === "feito") { p.feitos[el.dataset.k] = el.checked; salvar(); render(); }
+  if (a === "rec") { p.rec[el.dataset.id] = el.checked; if (el.checked) delete p.recProv[el.dataset.id]; salvar(); render(); }
+  if (a === "prov") { p.prov[el.dataset.i] = el.checked; salvar(); render(); }
+});
+if (APP && APP.onPageUpdated) APP.onPageUpdated((r) => { if (r && r.nova) { const m = document.getElementById("updMsg"); if (m) m.textContent = "Versão " + r.version + " baixada. Feche e abra o programa."; } });
+
+/* ---------- Overlay ---------- */
+function renderOv() {
+  const p = P(), pr = proximoTexto(), o = document.getElementById("ov");
+  if (!pr) { o.innerHTML = `<div class="t">Rush PoE 2</div><div class="pe">Entre no jogo para começar.</div>`; return; }
+  const pend = recPendentes(pr.ar.ato, pr.ar.i);
+  o.innerHTML = `<div class="t">${esc(nomeArea(pr.ar))} <span class="pe">Ato ${pr.ar.ato}${pr.ar.nivel ? " · nv " + pr.ar.nivel : ""}${p.nivel ? " · você " + p.nivel : ""}</span></div>
+    <ol>${(pr.ar.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+    ${pr.ar.recompensa ? `<div class="warn">★ ${esc(pr.ar.recompensa)}</div>` : ""}
+    ${pend.length ? `<div class="bad">Falta neste ato: ${pend.map((r) => esc(r.valor)).join(" · ")}</div>` : ""}
+    ${textoAviso() ? `<div class="bad">⚠ ${esc(textoAviso())}</div>` : ""}
+    ${pr.prox ? `<div class="pe">Depois: ${esc(nomeArea(pr.prox))}</div>` : ""}
+    <div style="margin-top:4px"><button class="btn" data-a="voltar">◀</button> <button class="btn" data-a="avancar">▶</button></div>`;
+}
+if (OV) document.body.classList.add("ov");
+if (APP && APP.status) APP.status().then((s) => { S.log = s; render(); }).catch(() => {});
+render();
+</script>
+</body>
+</html>

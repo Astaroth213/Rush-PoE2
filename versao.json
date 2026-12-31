@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "data": "2026-12-30",
+  "notas": [
+    "Primeira versão do Rush PoE 2 (campanha da versão 1.0: Atos 1 a 6)",
+    "Rota com passo a passo por área, avançando sozinha pelo log do jogo, e overlay",
+    "Recompensas permanentes: Espírito, pontos de passiva e resistências, com aviso do que faltou",
+    "Ascendência: os 8 pontos e onde ficam as provações",
+    "Gemas e build: importar do Path of Building do PoE 2 e ver os encaixes de cada habilidade"
+  ],
+  "exe_minimo": "0.1.0"
+}

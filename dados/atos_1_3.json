@@ -1,0 +1,867 @@
+{
+ "fonte_versao": "1.0",
+ "atos": [
+  {
+   "n": 1,
+   "cidade": {
+    "id": "G1_town",
+    "en": "Clearfell Encampment",
+    "pt": "Acampamento Clearfell"
+   },
+   "niveis": "1-15",
+   "chefe_final": {
+    "en": "Count Geonor",
+    "pt": null
+   },
+   "areas": [
+    {
+     "id": "G1_1",
+     "en": "The Riverbank",
+     "pt": "Margem do Rio",
+     "nivel": 1,
+     "waypoint": false,
+     "opcional": false,
+     "passos": [
+      "Pegue a arma inicial e siga o rio",
+      "Mate o Bloated Miller e entre no acampamento"
+     ],
+     "chefe": {
+      "en": "The Bloated Miller",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_2",
+     "en": "Clearfell",
+     "pt": "Clearfell",
+     "nivel": 2,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com Renly no acampamento e pegue a gema",
+      "Mate Beira of the Rotten Pack e use a cabeça (clique direito)",
+      "Ative o waypoint e siga para Grelwood"
+     ],
+     "chefe": {
+      "en": "Beira of the Rotten Pack",
+      "pt": null
+     },
+     "recompensa": "+10% resistência a frio (Head of the Winter Wolf)"
+    },
+    {
+     "id": "G1_3",
+     "en": "Mud Burrow",
+     "pt": "Buraco de Lama",
+     "nivel": 3,
+     "waypoint": false,
+     "opcional": true,
+     "passos": [
+      "Opcional: mate The Devourer (gema de suporte com Renly)"
+     ],
+     "chefe": {
+      "en": "The Devourer",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_4",
+     "en": "The Grelwood",
+     "pt": "Grelwood",
+     "nivel": 4,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative o waypoint da Tree of Souls",
+      "Siga para o Red Vale"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G1_5",
+     "en": "The Red Vale",
+     "pt": "O Vale Vermelho",
+     "nivel": 5,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative os 3 obeliscos de ferrugem e pegue as 3 runas",
+      "Mate The Rust King",
+      "Volte ao Grelwood e use os espetos rúnicos na Tree of Souls"
+     ],
+     "chefe": {
+      "en": "The Rust King",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_6",
+     "en": "The Grim Tangle",
+     "pt": "O Emaranhado Cruel",
+     "nivel": 6,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Invoque a Una nas raízes para abrir o caminho",
+      "Ignore o Rotten Druid e vá ao cemitério"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G1_7",
+     "en": "Cemetery of the Eternals",
+     "pt": "O Cemitério dos Eternos",
+     "nivel": 7,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative o waypoint e fale com Lachlann",
+      "Faça o Mausoléu e a Tumba para pegar as 2 peças da chave",
+      "Abra o portão e mate Lachlann of Endless Lament"
+     ],
+     "chefe": {
+      "en": "Lachlann of Endless Lament",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_8",
+     "en": "Mausoleum of the Praetor",
+     "pt": "Mausoléu do Pretor",
+     "nivel": 8,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Draven e pegue a peça da chave"
+     ],
+     "chefe": {
+      "en": "Draven, the Eternal Praetor",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_9",
+     "en": "Tomb of the Consort",
+     "pt": "A Tumba da Consorte",
+     "nivel": 8,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Asinia e pegue a peça da chave",
+      "Volte ao cemitério pelo waypoint"
+     ],
+     "chefe": {
+      "en": "Asinia, the Praetor's Consort",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_11",
+     "en": "Hunting Grounds",
+     "pt": "Campos de Caça",
+     "nivel": 10,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate The Crowbell e use o livro",
+      "Ative o waypoint e siga para Freythorn"
+     ],
+     "chefe": {
+      "en": "The Crowbell",
+      "pt": null
+     },
+     "recompensa": "2 pontos de passiva do conjunto de armas (Book of Specialisation)"
+    },
+    {
+     "id": "G1_12",
+     "en": "Freythorn",
+     "pt": "Freythorn",
+     "nivel": 11,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Faça os 3 rituais",
+      "Mate The King in the Mists e use a Gembloom Skull",
+      "Volte aos Campos de Caça e siga para as Glebas"
+     ],
+     "chefe": {
+      "en": "The King in the Mists",
+      "pt": null
+     },
+     "recompensa": "+30 de Espírito (Gembloom Skull)"
+    },
+    {
+     "id": "G1_13_1",
+     "en": "Ogham Farmlands",
+     "pt": "Glebas de Ogham",
+     "nivel": 12,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache o alaúde da Una numa cabana",
+      "Entregue o alaúde à Una no acampamento (pode ser depois, via portal)",
+      "Siga para a entrada do vilarejo"
+     ],
+     "chefe": null,
+     "recompensa": "2 pontos de passiva do conjunto de armas (The Lost Lute)"
+    },
+    {
+     "id": "G1_13_2",
+     "en": "Ogham Village",
+     "pt": "Vilarejo de Ogham",
+     "nivel": 13,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Pegue as ferramentas do Renly se aparecer (libera a bancada de desmonte)",
+      "Mate The Executioner e liberte Leitis"
+     ],
+     "chefe": {
+      "en": "The Executioner",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G1_14",
+     "en": "The Manor Ramparts",
+     "pt": "As Muralhas da Mansão",
+     "nivel": 14,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com Leitis para pegar a gema",
+      "Corra até a entrada da mansão"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G1_15",
+     "en": "Ogham Manor",
+     "pt": "Mansão de Ogham",
+     "nivel": 15,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Candlemass e pegue a essência",
+      "Mate Count Geonor",
+      "Fale com o Hooded One para ir ao Ato 2"
+     ],
+     "chefe": {
+      "en": "Count Geonor",
+      "pt": null
+     },
+     "recompensa": "+20 de vida máxima (Candlemass' Essence)"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "cidade": {
+    "id": "G2_town",
+    "en": "The Ardura Caravan",
+    "pt": "A Caravana Ardura"
+   },
+   "niveis": "16-31",
+   "chefe_final": {
+    "en": "Jamanra, the Abomination",
+    "pt": null
+   },
+   "areas": [
+    {
+     "id": "G2_1",
+     "en": "Vastiri Outskirts",
+     "pt": "Arredores de Vastiri",
+     "nivel": 16,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Rathbreaker",
+      "Entre na Caravana Ardura"
+     ],
+     "chefe": {
+      "en": "Rathbreaker",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_10_1",
+     "en": "Mawdun Quarry",
+     "pt": "Pedreira Mawdun",
+     "nivel": 17,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Use o mapa do deserto na caravana",
+      "Atravesse até a Mina Mawdun"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G2_10_2",
+     "en": "Mawdun Mine",
+     "pt": "Mina Mawdun",
+     "nivel": 18,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Rudja e liberte Risu",
+      "Volte à caravana"
+     ],
+     "chefe": {
+      "en": "Rudja, the Dread Engineer",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_2",
+     "en": "Traitor's Passage",
+     "pt": "Estreito da Traidora",
+     "nivel": 19,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Siga os selos amarelos até a prisão",
+      "Mate Balbala e pegue o Balbala's Barya (ascensão)",
+      "Siga até os Portões Halani"
+     ],
+     "chefe": {
+      "en": "Balbala, the Traitor",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_3",
+     "en": "The Halani Gates",
+     "pt": "Os Portões Halani",
+     "nivel": 20,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Invoque a Asala e mate Jamanra",
+      "Volte à caravana e fale com Zarka"
+     ],
+     "chefe": {
+      "en": "Jamanra, the Risen King",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_13",
+     "en": "Trial of the Sekhemas",
+     "pt": "Provação das Sekhemas",
+     "nivel": 22,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Vá pelo mapa do deserto e fale com Balbala",
+      "Coloque o Barya no altar e vença o 1º andar",
+      "Toque o Altar de Ascensão"
+     ],
+     "chefe": null,
+     "recompensa": "2 pontos de ascensão (1ª ascensão)",
+     "ids_extra": [
+      "Sanctum_1_Foyer_1"
+     ]
+    },
+    {
+     "id": "G2_4_1",
+     "en": "Keth",
+     "pt": "Keth",
+     "nivel": 21,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Kabala e use o livro",
+      "Pegue a relíquia Kabala",
+      "Siga para a Cidade Perdida"
+     ],
+     "chefe": {
+      "en": "Kabala, Constrictor Queen",
+      "pt": null
+     },
+     "recompensa": "2 pontos de passiva do conjunto de armas"
+    },
+    {
+     "id": "G2_4_2",
+     "en": "The Lost City",
+     "pt": "A Cidade Perdida",
+     "nivel": 22,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Atravesse até os Santuários Enterrados"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G2_4_3",
+     "en": "Buried Shrines",
+     "pt": "Santuários Enterrados",
+     "nivel": 23,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Opcional: oferenda elemental (anel de resistência)",
+      "Mate Azarian",
+      "Pegue a Essência da Água e volte à caravana"
+     ],
+     "chefe": {
+      "en": "Azarian, the Forsaken Son",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_5_1",
+     "en": "Mastodon Badlands",
+     "pt": "Sertão dos Mastodontes",
+     "nivel": 21,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Use o mapa do deserto",
+      "Ache a entrada dos Fossos de Ossos"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G2_5_2",
+     "en": "The Bone Pits",
+     "pt": "Os Fossos de Ossos",
+     "nivel": 22,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Iktab e Ekbab e pegue as presas",
+      "Pegue a relíquia do clã Sol"
+     ],
+     "chefe": {
+      "en": "Ekbab, Ancient Steed",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_6",
+     "en": "Valley of the Titans",
+     "pt": "Vale dos Titãs",
+     "nivel": 21,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative os 3 selos antigos",
+      "Ponha as 2 relíquias no altar e escolha o bônus",
+      "Entre na Gruta do Titã"
+     ],
+     "chefe": null,
+     "recompensa": "Votos Antigos: +1 espaço de charm e bônus à escolha (cargas ou duração)",
+     "conferir": true
+    },
+    {
+     "id": "G2_7",
+     "en": "The Titan Grotto",
+     "pt": "A Gruta do Titã",
+     "nivel": 22,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Zalmarath",
+      "Volte e toque a Trompa de Vastiri na caravana"
+     ],
+     "chefe": {
+      "en": "Zalmarath, the Colossus",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G2_8",
+     "en": "Deshar",
+     "pt": "Deshar",
+     "nivel": 28,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ache o Dekhara caído e pegue a carta",
+      "Siga para o Caminho do Luto"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G2_9_1",
+     "en": "Path of Mourning",
+     "pt": "Caminho do Luto",
+     "nivel": 29,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Entregue a carta ao Shambrin (cidade)",
+      "Siga para as Torres de Deshar"
+     ],
+     "chefe": null,
+     "recompensa": "2 pontos de passiva do conjunto de armas (Tradition's Toll)"
+    },
+    {
+     "id": "G2_9_2",
+     "en": "The Spires of Deshar",
+     "pt": "As Torres de Deshar",
+     "nivel": 30,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative o santuário das Sisters of Garukhan",
+      "Mate Tor Gul",
+      "Fale com a Asala e use o mapa do deserto"
+     ],
+     "chefe": {
+      "en": "Tor Gul, the Defiler",
+      "pt": null
+     },
+     "recompensa": "+10% resistência a raio (Sisters of Garukhan)"
+    },
+    {
+     "id": "G2_11",
+     "en": "The Dreadnought's Wake",
+     "pt": "O Despertar do Couraçado",
+     "nivel": 30,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Área nova na 1.0 ligada à caravana: conferir se faz parte da rota"
+     ],
+     "chefe": null,
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G2_12",
+     "en": "Dreadnought",
+     "pt": "Couraçado",
+     "nivel": 31,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Atravesse as carroças até o trono",
+      "Mate Jamanra e fale com o Hooded One e a Asala",
+      "Viaje para o Pântano das Areias"
+     ],
+     "chefe": {
+      "en": "Jamanra, the Abomination",
+      "pt": null
+     },
+     "recompensa": null
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "cidade": {
+    "id": "G3_town",
+    "en": "Ziggurat Encampment",
+    "pt": "Acampamento Zigurate"
+   },
+   "niveis": "33-45",
+   "chefe_final": {
+    "en": "Doryani, Royal Thaumaturge",
+    "pt": null
+   },
+   "areas": [
+    {
+     "id": "G3_1",
+     "en": "Sandswept Marsh",
+     "pt": "Pântano das Areias",
+     "nivel": 33,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Opcional: acampamento Orok (Lesser Jeweller's Orb)",
+      "Siga até o Acampamento Zigurate"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G3_3",
+     "en": "Jungle Ruins",
+     "pt": "Ruínas da Selva",
+     "nivel": 34,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Mighty Silverfist e use o livro",
+      "Ache o mecanismo do canal e fale com Alva",
+      "Entre nas Criptas Venenosas"
+     ],
+     "chefe": {
+      "en": "Mighty Silverfist",
+      "pt": null
+     },
+     "recompensa": "2 pontos de passiva do conjunto de armas"
+    },
+    {
+     "id": "G3_4",
+     "en": "The Venom Crypts",
+     "pt": "As Criptas Venenosas",
+     "nivel": 35,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Pegue o veneno no covil da sacerdotisa",
+      "Entregue ao Servi e escolha o bônus"
+     ],
+     "chefe": null,
+     "recompensa": "Venom Draught: 25% limiar de atordoamento, 30% limiar de ailment elemental ou 25% regeneração de mana",
+     "conferir": true
+    },
+    {
+     "id": "G3_2_1",
+     "en": "Infested Barrens",
+     "pt": "Terras Infestadas",
+     "nivel": 35,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Fale com Sebastian no acampamento para abrir a saída",
+      "Siga para o Pantanal Quimérico"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G3_5",
+     "en": "Chimeral Wetlands",
+     "pt": "Pantanal Quimérico",
+     "nivel": 36,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Leia o diário no acampamento para marcar o Templo do Caos",
+      "Mate Xyclucian e pegue o Ultimatum",
+      "Siga para o Maquinário"
+     ],
+     "chefe": {
+      "en": "Xyclucian, the Chimera",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G3_10_Airlock",
+     "en": "The Temple of Chaos",
+     "pt": "O Templo do Caos",
+     "nivel": 38,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Ponha o Ultimatum na oferenda (Provação do Caos)",
+      "Vença o chefe e toque o Altar de Ascensão"
+     ],
+     "chefe": {
+      "en": "The Trialmaster",
+      "pt": null
+     },
+     "recompensa": "2 pontos de ascensão",
+     "ids_extra": [
+      "G3_10"
+     ]
+    },
+    {
+     "id": "G3_6_1",
+     "en": "Jiquani's Machinarium",
+     "pt": "Maquinário de Jiquani",
+     "nivel": 37,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Use os núcleos pequenos nos altares",
+      "Mate Blackjaw e use o Flame Core",
+      "Siga para o Santuário"
+     ],
+     "chefe": {
+      "en": "Blackjaw, the Remnant",
+      "pt": null
+     },
+     "recompensa": "+10% resistência a fogo (The Flame Core)"
+    },
+    {
+     "id": "G3_6_2",
+     "en": "Jiquani's Sanctum",
+     "pt": "Santuário de Jiquani",
+     "nivel": 38,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ponha os 2 núcleos médios nos geradores",
+      "Mate Zicoatl e pegue o núcleo grande",
+      "Volte e use o núcleo no mecanismo do canal"
+     ],
+     "chefe": {
+      "en": "Zicoatl, Warden of the Core",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G3_2_2",
+     "en": "The Matlan Waterways",
+     "pt": "As Hidrovias Matlan",
+     "nivel": 39,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Puxe as alavancas para drenar os canais",
+      "Puxe a alavanca grande no fim"
+     ],
+     "chefe": null,
+     "recompensa": null,
+     "conferir": true
+    },
+    {
+     "id": "G3_7",
+     "en": "The Azak Bog",
+     "pt": "O Pântano Azak",
+     "nivel": 40,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Mate Ignagduk e use a Gemrot Skull"
+     ],
+     "chefe": {
+      "en": "Ignagduk, the Bog Witch",
+      "pt": null
+     },
+     "recompensa": "+30 de Espírito (Gemrot Skull)",
+     "conferir": true
+    },
+    {
+     "id": "G3_8",
+     "en": "The Drowned City",
+     "pt": "A Cidade Submersa",
+     "nivel": 40,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Ative os waypoints do Cofre e do Ápice"
+     ],
+     "chefe": null,
+     "recompensa": null
+    },
+    {
+     "id": "G3_9",
+     "en": "The Molten Vault",
+     "pt": "O Cofre Derretido",
+     "nivel": 41,
+     "waypoint": true,
+     "opcional": true,
+     "passos": [
+      "Opcional: mate Mektul (bancada de reforja)"
+     ],
+     "chefe": {
+      "en": "Mektul, the Forgemaster",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G3_11",
+     "en": "Apex of Filth",
+     "pt": "Ápice da Imundície",
+     "nivel": 41,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate a Queen of Filth e pegue o ídolo",
+      "Volte à cidade e fale com Alva"
+     ],
+     "chefe": {
+      "en": "The Queen of Filth",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G3_12",
+     "en": "Temple of Kopec",
+     "pt": "Templo de Kopec",
+     "nivel": 42,
+     "waypoint": false,
+     "opcional": false,
+     "passos": [
+      "Use o ídolo na porta sob o acampamento",
+      "Mate Ketzuli e entre no portal com Alva"
+     ],
+     "chefe": {
+      "en": "Ketzuli, High Priest of the Sun",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G3_14",
+     "en": "Utzaal",
+     "pt": "Utzaal",
+     "nivel": 43,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Viper Napuatzi",
+      "Pegue o Coração Sacrificial dos Vaal Goliaths"
+     ],
+     "chefe": {
+      "en": "Viper Napuatzi",
+      "pt": null
+     },
+     "recompensa": null
+    },
+    {
+     "id": "G3_16",
+     "en": "Aggorat",
+     "pt": "Aggorat",
+     "nivel": 44,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Use o coração no altar de sacrifício",
+      "Siga para as Câmaras Sombrias"
+     ],
+     "chefe": null,
+     "recompensa": "2 pontos de passiva do conjunto de armas (Blood Sacrifice)"
+    },
+    {
+     "id": "G3_17",
+     "en": "The Black Chambers",
+     "pt": "As Câmaras Sombrias",
+     "nivel": 45,
+     "waypoint": true,
+     "opcional": false,
+     "passos": [
+      "Mate Doryani (2 fases)",
+      "Fale com Doryani e Alva e viaje para Kingsmarch"
+     ],
+     "chefe": {
+      "en": "Doryani, Royal Thaumaturge",
+      "pt": null
+     },
+     "recompensa": null
+    }
+   ]
+  }
+ ]
+}
