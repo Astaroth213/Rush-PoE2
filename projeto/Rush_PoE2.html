@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.6.0">
+<meta name="rush-version" content="0.7.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -515,17 +515,20 @@ function filtroAuto() { const f = FLT(); if (f.auto && f.ultimo && APP && APP.sa
 /* ---------- Arquivo .build (Planejador de Build do jogo; Mobalytics, poe.ninja) ----------
    JSON oficial da GGG: name, author, description, ascendancy, passives[], skills[{id, level_interval, support_skills}],
    inventory_slots[{inventory_id, unique_name, level_interval}]. level_interval = faixa de nível em que vale. */
-const nomeGemaId = (id) => String(id || "").split("/").pop().replace(/^(Skill|Support)Gem/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").trim();
+const ROMANO = { One: "I", Two: "II", Three: "III", Four: "IV", Five: "V" };
+const nomeGemaId = (id) => String(id || "").split("/").pop().replace(/^(Skill|Support)Gem/, "").replace(/(One|Two|Three|Four|Five)$/, (m) => " " + ROMANO[m]).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").replace(/\s+/g, " ").trim();
+// tira as marcações de cor/negrito do jogo: <b>{texto}, <rgb(1,2,3)>{texto}, <s>{...}
+function limparTexto(t) { let x = String(t || "").replace(/\r\n?/g, "\n"), y; do { y = x; x = x.replace(/<[^<>{}]*>\{([^{}]*)\}/g, "$1"); } while (x !== y); return x.replace(/[{}]/g, "").replace(/\n{3,}/g, "\n\n").trim(); }
 const faixa = (li) => { const f = Array.isArray(li) ? [+li[0] || 1, +(li[1] != null ? li[1] : 100)] : li != null ? [+li || 1, 100] : [1, 100]; return [Math.max(1, Math.min(100, f[0])), Math.max(1, Math.min(100, f[1]))]; };
 const SLOT_PT = { Weapon1: "Arma", Weapon2: "Arma (mão secundária)", Offhand1: "Mão secundária", BodyArmour1: "Peitoral", Helm1: "Elmo", Gloves1: "Luvas", Boots1: "Botas", Belt1: "Cinto", Ring1: "Anel 1", Ring2: "Anel 2", Amulet1: "Amuleto" };
 function lerArquivoBuild(txt, nomeArq) {
   let j; try { j = JSON.parse(txt); } catch (e) { throw new Error("O arquivo não é um .build válido."); }
   if (!j || typeof j !== "object" || (!j.skills && !j.passives)) throw new Error("O arquivo não tem passivas nem habilidades.");
-  const r = { fonte: "build", titulo: String(j.name || nomeArq || "Build").slice(0, 80), autor: j.author ? String(j.author).slice(0, 60) : "", descricao: j.description ? String(j.description).slice(0, 1500) : "",
+  const r = { fonte: "build", titulo: String(j.name || nomeArq || "Build").slice(0, 80), autor: j.author ? String(j.author).slice(0, 60) : "", descricao: limparTexto(j.description).slice(0, 2500), link: /^https:\/\//.test(j.link || "") ? String(j.link).slice(0, 200) : "",
     classe: "", asc: j.ascendancy ? String(j.ascendancy).replace(/^.*\//, "").slice(0, 40) : "", nivel: 0, skills: [], fasesGemas: [], fasesArvore: [], armas: [], pontos: 0, arvore: "1_0", unicos: [], passivasId: [] };
   const sk = (j.skills || []).map((x) => typeof x === "string" ? { id: x } : x).filter((x) => x && x.id).map((x) => ({
-    f: faixa(x.level_interval), nota: x.additional_text ? String(x.additional_text).slice(0, 300) : "",
-    gems: [{ nome: nomeGemaId(x.id), nivel: 0, sup: false }].concat((x.support_skills || []).map((u) => typeof u === "string" ? { id: u } : u).filter((u) => u && u.id).map((u) => ({ nome: nomeGemaId(u.id), nivel: 0, sup: true, f: faixa(u.level_interval) })))
+    f: faixa(x.level_interval), nota: limparTexto(x.additional_text).slice(0, 300),
+    gems: [{ nome: nomeGemaId(x.id), nivel: 0, sup: false, nota: limparTexto(x.additional_text) }].concat((x.support_skills || []).map((u) => typeof u === "string" ? { id: u } : u).filter((u) => u && u.id).map((u) => ({ nome: nomeGemaId(u.id), nivel: 0, sup: true, f: faixa(u.level_interval) })))
   }));
   // fases: os pontos de corte das faixas de nível viram etapas (ex.: 1-30, 31-60, 61-100)
   const cortes = [...new Set(sk.flatMap((x) => [x.f[0], x.f[1] + 1]).concat([1, 101]))].filter((v) => v >= 1 && v <= 101).sort((a, b) => a - b);
@@ -539,24 +542,35 @@ function lerArquivoBuild(txt, nomeArq) {
   r.fasesGemas = r.fasesGemas.filter((f, i, A) => !i || JSON.stringify(f.skills) !== JSON.stringify(A[i - 1].skills));
   r.skills = r.fasesGemas.length ? r.fasesGemas[0].skills : [];
   const pas = (j.passives || []).map((x) => typeof x === "string" ? { id: x } : x).filter((x) => x && x.id);
-  r.passivasId = pas.map((x) => ({ id: String(x.id), f: faixa(x.level_interval), ws: x.weapon_set || 0 }));
+  r.passivasId = pas.map((x) => ({ id: String(x.id), f: faixa(x.level_interval), ws: x.weapon_set || 0, nota: limparTexto(x.additional_text).replace(/^Allocation Step #\d+\s*/i, "").replace(/^-\s*/, "").slice(0, 160) }));
   const cortesP = [...new Set(r.passivasId.map((x) => x.f[1]).concat([100]))].sort((a, b) => a - b);
   cortesP.forEach((lim) => { const nos = r.passivasId.filter((x) => x.f[0] <= lim && x.f[1] >= lim).map((x) => x.id); if (nos.length) r.fasesArvore.push({ titulo: "Até o nível " + lim, nos, versao: "1_0", ws: { WeaponSet1: r.passivasId.filter((x) => x.ws === 1).map((x) => x.id), WeaponSet2: r.passivasId.filter((x) => x.ws === 2).map((x) => x.id) }, idTexto: true }); });
   r.pontos = r.passivasId.length;
-  (j.inventory_slots || []).forEach((x) => { if (x && x.unique_name) r.unicos.push({ slot: SLOT_PT[x.inventory_id] || String(x.inventory_id || ""), nome: String(x.unique_name).replace(/^.*\//, "").slice(0, 60), f: faixa(x.level_interval), nota: x.additional_text ? String(x.additional_text).slice(0, 200) : "" }); });
+  r.equip = [];
+  (j.inventory_slots || []).forEach((x) => {
+    if (!x) return;
+    const slot = SLOT_PT[x.inventory_id] || (/^Flask/.test(x.inventory_id || "") ? "Frasco/amuleto " + ((+x.slot_x || 0) + 1) : String(x.inventory_id || ""));
+    const unico = x.unique_name ? String(x.unique_name).replace(/^.*\//, "").slice(0, 60) : "", texto = limparTexto(x.additional_text).slice(0, 900);
+    if (unico) r.unicos.push({ slot, nome: unico, f: faixa(x.level_interval) });
+    if (unico || texto) r.equip.push({ slot, unico, texto, f: faixa(x.level_interval), inv: x.inventory_id || "" });
+  });
+  // sugestões para o filtro pelo equipamento: bases de arma e tipo de armadura (Str/Dex/Int)
+  r.equip.forEach((e) => { if (/^(Weapon|Offhand)/.test(e.inv)) classesDaArma((e.unico + " " + e.texto).split("\n").slice(0, 2).join(" ")).forEach((c) => { if (!r.armas.includes(c)) r.armas.push(c); }); });
+  const conta = {}; r.equip.forEach((e) => { if (!/^(BodyArmour|Helm|Gloves|Boots)/.test(e.inv)) return; const m = e.texto.match(/\((Str|Dex|Int)(?:\/(Str|Dex|Int))?\s*Base\)/i); if (!m) return; const k = [m[1], m[2]].filter(Boolean).map((x) => ({ str: "ar", dex: "ev", int: "es" })[x.toLowerCase()]).sort((a, b) => ["ar", "ev", "es"].indexOf(a) - ["ar", "ev", "es"].indexOf(b)).join("_"); conta[k] = (conta[k] || 0) + 1; });
+  r.defSug = Object.keys(conta).sort((a, b) => conta[b] - conta[a]);
   return r;
 }
 /* Nomes das passivas do .build (ids de texto como "strength89") vêm do export oficial da árvore da GGG */
 let ARVORE_TXT = null;
-try { const c = JSON.parse(localStorage.getItem("rushPoe2ArvoreTxt") || "null"); if (c && c.nomes) ARVORE_TXT = c; } catch (e) {}
+try { const c = JSON.parse(localStorage.getItem("rushPoe2ArvoreTxt2") || "null"); if (c && c.nomes) ARVORE_TXT = c; } catch (e) {}
 async function baixarArvoreTxt() {
   if (ARVORE_TXT || baixarArvoreTxt.indo) return; baixarArvoreTxt.indo = true;
   try {
     const r = await fetch("https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/main/data.json", { cache: "no-store" }); if (!r.ok) throw 0;
-    const t = await r.json(), nomes = {}, asc = {};
-    Object.values(t.nodes || {}).forEach((n) => { if (n && n.id && n.name && (n.isNotable || n.isKeystone || n.ascendancyId)) nomes[n.id] = (n.isKeystone ? "★ " : "") + n.name; });
+    const t = await r.json(), nomes = {}, tipo = {}, asc = {};
+    Object.values(t.nodes || {}).forEach((n) => { if (n && n.id && n.name) { nomes[n.id] = n.name; tipo[n.id] = n.isKeystone ? "k" : n.ascendancyId ? "a" : n.isNotable ? "n" : n.isJewelSocket ? "j" : ""; } });
     (t.classes || []).forEach((c) => (c.ascendancies || []).forEach((a) => { asc[a.id] = { nome: a.name, classe: c.name }; }));
-    ARVORE_TXT = { nomes, asc }; localStorage.setItem("rushPoe2ArvoreTxt", JSON.stringify({ quando: Date.now(), nomes, asc })); render();
+    ARVORE_TXT = { nomes, tipo, asc }; try { localStorage.setItem("rushPoe2ArvoreTxt2", JSON.stringify({ quando: Date.now(), nomes, tipo, asc })); } catch (e) {} render();
   } catch (e) {} finally { baixarArvoreTxt.indo = false; }
 }
 function completarClasse(b) {
@@ -569,13 +583,74 @@ async function importarBuildTexto(txt, nome) {
   try {
     p.build = lerArquivoBuild(txt, nome); p.faseGemas = 0;
     await baixarArvoreTxt(); completarClasse(p.build);
-    const f = FLT(); if (!f.ultimo) { f.def = (DEF_CLASSE[p.build.classe] || f.def).slice(); }
+    const f = FLT(); if (!f.ultimo) { f.def = ((p.build.defSug && p.build.defSug.length ? p.build.defSug.slice(0, 2) : DEF_CLASSE[p.build.classe]) || f.def).slice(); if ((p.build.armas || []).length) f.armas = p.build.armas.slice(); }
     salvar(); render(); filtroAuto();
   } catch (x) { if (m) m.textContent = "Não consegui ler: " + (x.message || x); }
 }
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "buildFile" && e.target.files[0]) { const f = e.target.files[0]; f.text().then((t) => importarBuildTexto(t, f.name.replace(/\.(build|json)$/i, ""))); } });
 document.addEventListener("dragover", (e) => { e.preventDefault(); });
 document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /\.(build|json)$/i.test(f.name)) { S.aba = "gemas"; f.text().then((t) => importarBuildTexto(t, f.name.replace(/\.(build|json)$/i, ""))); } });
+
+
+/* ---------- Juntar vários .build (um por etapa) num arquivo só ---------- */
+let JUNTAR = [];   // [{nome, j, de, ate}]
+function faixaArquivo(j) {
+  const fs2 = [].concat(j.passives || [], j.skills || [], j.inventory_slots || []).map((x) => x && typeof x === "object" ? faixa(x.level_interval) : [1, 100]);
+  return fs2.length ? [Math.min(...fs2.map((f) => f[0])), Math.max(...fs2.map((f) => f[1]))] : [1, 100];
+}
+function juntarFaixas(lista) {   // une faixas que se encostam ou se cruzam
+  const o = lista.slice().sort((a, b) => a[0] - b[0]), r = [];
+  o.forEach((f) => { const u = r[r.length - 1]; if (u && f[0] <= u[1] + 1) u[1] = Math.max(u[1], f[1]); else r.push([f[0], f[1]]); });
+  return r;
+}
+function cortar(f, de, ate) { const a = Math.max(f[0], de), b = Math.min(f[1], ate); return a <= b ? [a, b] : [de, ate]; }
+function juntarBuilds(itens, nome) {
+  const pas = new Map(), sk = new Map(), inv = new Map(), descr = [], autores = new Set();
+  let asc = "", ascDif = false;
+  itens.forEach((it) => {
+    const j = it.j, de = +it.de || 1, ate = +it.ate || 100;
+    if (j.ascendancy) { if (asc && asc !== j.ascendancy) ascDif = true; asc = asc || j.ascendancy; }
+    if (j.author) autores.add(String(j.author));
+    if (j.description) descr.push("[Níveis " + de + "-" + ate + ": " + (j.name || it.nome) + "]\n" + j.description);
+    (j.passives || []).forEach((x) => { const o = typeof x === "string" ? { id: x } : x; if (!o || !o.id) return; const k = o.id + "|" + (o.weapon_set || 0); const e = pas.get(k) || { o, f: [] }; e.f.push(cortar(faixa(o.level_interval), de, ate)); pas.set(k, e); });
+    (j.skills || []).forEach((x) => { const o = typeof x === "string" ? { id: x } : x; if (!o || !o.id) return; const sups = (o.support_skills || []).map((u) => typeof u === "string" ? { id: u } : u).filter((u) => u && u.id); const k = o.id + "|" + sups.map((u) => u.id).sort().join(","); const e = sk.get(k) || { o, sups, f: [] }; e.f.push(cortar(faixa(o.level_interval), de, ate)); sk.set(k, e); });
+    (j.inventory_slots || []).forEach((o) => { if (!o) return; const k = [o.inventory_id, o.slot_x || 0, o.slot_y || 0, o.unique_name || "", o.additional_text || ""].join("|"); const e = inv.get(k) || { o, f: [] }; e.f.push(cortar(faixa(o.level_interval), de, ate)); inv.set(k, e); });
+  });
+  const out = { name: nome, author: [...autores].join(", ") || "Rush PoE 2", description: descr.join("\n\n"), ascendancy: asc, passives: [], skills: [], inventory_slots: [] };
+  pas.forEach((e) => juntarFaixas(e.f).forEach((f) => { const c = Object.assign({}, e.o, { level_interval: f }); out.passives.push(c); }));
+  sk.forEach((e) => juntarFaixas(e.f).forEach((f) => { const c = Object.assign({}, e.o, { level_interval: f, support_skills: e.sups.map((u) => Object.assign({}, u, { level_interval: f })) }); out.skills.push(c); }));
+  inv.forEach((e) => juntarFaixas(e.f).forEach((f) => out.inventory_slots.push(Object.assign({}, e.o, { level_interval: f }))));
+  return { build: out, ascDif };
+}
+function painelJuntar() {
+  return `<div class="painel"><h2>Juntar arquivos .build num só</h2>
+    <p class="mute">Guias como os do Mobalytics vêm em vários arquivos (Ato 1, Ato 2, Ato 3+, Endgame). Escolha todos, diga de que nível a que nível vale cada um, e o Rush monta um arquivo único: no jogo, o Planejador de Build mostra sozinho o que usar em cada nível.</p>
+    <button class="btn" data-a="juntarArq">Escolher arquivos .build</button> <input type="file" id="juntarFile" accept=".build,.json" multiple style="display:none">
+    ${JUNTAR.length ? `<table style="margin-top:8px"><tr><th>Arquivo</th><th>Do nível</th><th>Até o nível</th><th></th></tr>${JUNTAR.map((it, i) => `<tr><td>${esc(it.j.name || it.nome)}<div class="mute">${(it.j.passives || []).length} passivas · ${(it.j.skills || []).length} habilidades</div></td>
+      <td><input type="text" data-a="juntarDe" data-i="${i}" value="${it.de}" style="width:70px"></td><td><input type="text" data-a="juntarAte" data-i="${i}" value="${it.ate}" style="width:70px"></td><td><button class="btn" data-a="juntarTirar" data-i="${i}">Tirar</button></td></tr>`).join("")}</table>
+      <p style="margin-top:8px">Nome do arquivo: <input type="text" id="juntarNome" value="${esc(JUNTAR.nome || ("Rush - " + (JUNTAR[0].j.name || "Build")).slice(0, 70))}" style="width:60%"></p>
+      <button class="btn pri" data-a="juntarGo">Juntar e gravar na pasta do jogo</button> <span id="juntarMsg" class="mute"></span>` : ""}</div>`;
+}
+document.addEventListener("change", async (e) => {
+  if (e.target && e.target.id === "juntarFile") {
+    for (const f of [...e.target.files]) { try { const j = JSON.parse(await f.text()); if (j && (j.passives || j.skills)) { const fx = faixaArquivo(j); JUNTAR.push({ nome: f.name.replace(/\.(build|json)$/i, ""), j, de: fx[0], ate: fx[1] }); } } catch (x) {} }
+    // ordena por nível e, se todos vierem com 1-100, sugere faixas seguidas pela ordem dos nomes
+    JUNTAR.sort((a, b) => a.de - b.de || a.nome.localeCompare(b.nome, "pt"));
+    render();
+  }
+  if (e.target && e.target.dataset && (e.target.dataset.a === "juntarDe" || e.target.dataset.a === "juntarAte")) { const it = JUNTAR[+e.target.dataset.i]; const v = Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 1)); if (e.target.dataset.a === "juntarDe") it.de = v; else it.ate = v; }
+});
+async function gravarJuntado() {
+  const m = document.getElementById("juntarMsg"), nome = (document.getElementById("juntarNome").value || "Rush build").replace(/[^A-Za-z0-9 _.-]/g, "").trim().slice(0, 80) || "Rush build";
+  JUNTAR.nome = nome;
+  const bad = JUNTAR.find((it) => it.de > it.ate); if (bad) { m.textContent = "Em " + (bad.j.name || bad.nome) + " o nível inicial está maior que o final."; return; }
+  const { build, ascDif } = juntarBuilds(JUNTAR, nome), txt = JSON.stringify(build, null, 2);
+  let onde = "";
+  if (APP && APP.saveBuild) { const r = await APP.saveBuild(nome, txt); if (!r || !r.ok) { m.textContent = "Não consegui gravar: " + ((r && r.erro) || ""); return; } onde = r.path; }
+  else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = nome + ".build"; a.click(); onde = "Downloads (coloque em Documentos\\My Games\\Path of Exile 2\\BuildPlanner)"; }
+  await importarBuildTexto(txt, nome);
+  const mm = document.getElementById("juntarMsg"); if (mm) mm.innerHTML = '<span class="ok">Pronto:</span> ' + esc(onde) + (ascDif ? '<br><span class="warn">Atenção: os arquivos tinham ascendências diferentes; usei a do primeiro.</span>' : "") + "<br>No jogo: abra a árvore de passivas e escolha a build no Planejador de Build.";
+}
 
 /* ---------- Path of Building (PoE 2) ---------- */
 async function decodificarPob(txt) {
@@ -673,12 +748,14 @@ TELAS.gemas = () => {
       <li>Os suportes ficam na própria gema. Toda gema começa com ${G.encaixes_iniciais || 2} encaixes.${(G.jeweller || []).length ? " Mais encaixes: " + G.jeweller.map((j) => esc(j.pt || j.orbe) + " = " + j.encaixes).join(", ") + "." : ""}</li>
       ${(G.dicas || []).map((d) => `<li>${esc(d)}</li>`).join("")}
     </ul>${G.espirito ? `<p class="mute">Espírito: ${esc(G.espirito)}</p>` : ""}</div></div>`;
+  h += painelJuntar();
   if (b) {
     const fases = b.fasesGemas && b.fasesGemas.length ? b.fasesGemas : [{ titulo: "Build", skills: b.skills }];
     const fi = Math.min(p.faseGemas != null ? p.faseGemas : (b.faseGemasAtiva || 0), fases.length - 1), fase = fases[fi];
     h += `<div class="painel"><h2>${esc(b.asc || b.classe || "Build")}${b.nivel ? ` <span class="tag">nível ${b.nivel} no PoB</span>` : ""}${b.arvore ? ` <span class="tag">árvore ${esc(b.arvore)}</span>` : ""}</h2>
       ${b.arvore && !/^1/.test(b.arvore) ? `<div class="aviso">Esta build usa a árvore ${esc(b.arvore)}, anterior à 1.0. Pode ter passivas e gemas que mudaram.</div>` : ""}
       ${b.fonte === "build" ? `<p class="mute">Arquivo .build: ${esc(b.titulo)}${b.autor ? " · por " + esc(b.autor) : ""}</p>${b.descricao ? `<details><summary>Notas do autor</summary><p style="white-space:pre-wrap">${esc(b.descricao)}</p></details>` : ""}` : ""}
+      ${b.link ? `<p class="mute">Guia original: ${esc(b.link)}</p>` : ""}
       ${(b.unicos || []).length ? `<p>Únicos sugeridos: ${b.unicos.map((u) => `<span class="gema">${esc(u.slot)}: <b>${esc(u.nome)}</b>${u.f && (u.f[0] > 1 || u.f[1] < 100) ? " (nível " + u.f[0] + "-" + u.f[1] + ")" : ""}</span>`).join(" ")}</p>` : ""}
       ${fases.length > 1 ? `<p>Fase das gemas: ${fases.map((f, i) => `<button class="btn ${i === fi ? "on" : ""}" data-a="faseG" data-i="${i}">${esc(f.titulo)}</button>`).join(" ")}</p>` : ""}
       <table><tr><th>Habilidade</th><th>Suportes</th><th>Encaixes</th><th>Nível da gema</th></tr>`;
@@ -691,6 +768,15 @@ TELAS.gemas = () => {
         <td>${ativa.length && ativa[0].nivel ? `nível ${ativa[0].nivel}${req.length ? `<div class="mute">a partir do nível ${req[0]} do personagem${p.nivel && p.nivel < req[0] ? "" : p.nivel ? ' <span class="ok">✓ já dá</span>' : ""}</div>` : ""}` : ""}</td></tr>`;
     });
     h += `</table></div>`;
+    if (b.fonte === "build" && (b.passivasId || []).length) {
+      h += `<div class="painel"><h2>Ordem das passivas (${b.passivasId.length})</h2><p class="mute">Na ordem do guia. Em <b>negrito</b> as notáveis, com ★ as keystones.${ARVORE_TXT ? "" : " Baixando os nomes..."}</p><ol style="columns:2;column-gap:28px">`;
+      b.passivasId.forEach((x) => { const n = ARVORE_TXT && ARVORE_TXT.nomes[x.id] ? ARVORE_TXT.nomes[x.id] : x.id, t = ARVORE_TXT && (ARVORE_TXT.tipo || {})[x.id]; h += `<li>${t === "k" ? "<b>★ " + esc(n) + "</b>" : t === "n" || t === "a" ? "<b>" + esc(n) + "</b>" + (t === "a" ? ' <span class="tag">ascendência</span>' : "") : esc(n)}${x.ws ? ` <span class="tag">armas ${x.ws === 1 ? "I" : "II"}</span>` : ""}${x.f && (x.f[0] > 1 || x.f[1] < 100) ? ` <span class="mute">(nv ${x.f[0]}-${x.f[1]})</span>` : ""}</li>`; });
+      h += `</ol></div>`;
+      if (!ARVORE_TXT) setTimeout(baixarArvoreTxt, 50);
+    }
+    if (b.fonte === "build" && (b.equip || []).length) {
+      h += `<div class="painel"><h2>Equipamento do guia</h2><table><tr><th>Parte</th><th>Item e prioridade de atributos</th></tr>${b.equip.map((e) => `<tr><td>${esc(e.slot)}${e.f && (e.f[0] > 1 || e.f[1] < 100) ? `<div class="mute">nv ${e.f[0]}-${e.f[1]}</div>` : ""}</td><td>${e.unico ? `<b class="warn">${esc(e.unico)}</b><br>` : ""}<span style="white-space:pre-line">${esc(e.texto)}</span></td></tr>`).join("")}</table></div>`;
+    }
     if ((b.fasesArvore || []).length) {
       h += `<div class="painel"><h2>Árvore de passivas por fase</h2><table><tr><th>Fase</th><th>Passivas</th><th>Mudança</th><th>Conjuntos de armas</th></tr>`;
       b.fasesArvore.forEach((f, i) => {
@@ -718,7 +804,10 @@ async function baixarArvore() {
     ARVORE = nomes; localStorage.setItem("rushPoe2Arvore", JSON.stringify({ quando: Date.now(), nomes })); render();
   } catch (e) {} finally { baixarArvore.indo = false; }
 }
-function nomeNo(id) { if (ARVORE_TXT && ARVORE_TXT.nomes[id]) return ARVORE_TXT.nomes[id]; return ARVORE && ARVORE[id] ? ARVORE[id] : null; }
+function nomeNo(id) {
+  if (ARVORE_TXT && ARVORE_TXT.nomes[id]) { const t = (ARVORE_TXT.tipo || {})[id]; return t === "k" ? "★ " + ARVORE_TXT.nomes[id] : t === "a" ? ARVORE_TXT.nomes[id] + " (ascendência)" : t === "n" ? ARVORE_TXT.nomes[id] : null; }
+  return ARVORE && ARVORE[id] ? ARVORE[id] : null;
+}
 function nivelPersonagemPara(nivelGema) {
   const t = D.gemas && D.gemas.nivel_gema_por_nivel_personagem;
   if (!Array.isArray(t) || !nivelGema) return null;
@@ -770,6 +859,9 @@ document.addEventListener("click", async (e) => {
   if (a === "rxIdioma") { RX().idioma = el.dataset.v; salvar(); render(); }
   if (a === "rxCopiar") { const t = document.getElementById("rxTxt").value; try { await navigator.clipboard.writeText(t); } catch (x) { const i = document.getElementById("rxTxt"); i.select(); document.execCommand("copy"); } document.getElementById("rxMsg").textContent = "Copiado."; }
   if (a === "buildArq") document.getElementById("buildFile").click();
+  if (a === "juntarArq") document.getElementById("juntarFile").click();
+  if (a === "juntarTirar") { JUNTAR.splice(+el.dataset.i, 1); render(); }
+  if (a === "juntarGo") gravarJuntado();
   if (a === "faseG") { p.faseGemas = +el.dataset.i; salvar(); render(); }
   if (a === "chaveSalvar") { const r = await APP.tokenSet(document.getElementById("chave").value); document.getElementById("chave").value = ""; if (r && r.ok) { chaveOk = true; msgEnvio("Chave guardada."); render(); } else msgEnvio((r && r.erro) || "Não consegui guardar."); }
   if (a === "chaveTirar") { await APP.tokenClear(); chaveOk = false; msgEnvio("Chave removida. Nada mais é enviado."); render(); }
@@ -798,12 +890,12 @@ document.addEventListener("change", (e) => {
   if (a === "fltDef" || a === "fltArma") { const lista = a === "fltDef" ? FLT().def : FLT().armas, v = el.dataset.v, i = lista.indexOf(v); if (el.checked && i < 0) lista.push(v); if (!el.checked && i >= 0) lista.splice(i, 1); salvar(); filtroAuto(); }
 });
 /* Aviso de programa novo (quando a página nova precisa de um .exe mais novo) */
-const EXE_MIN = "0.3.0";
+const EXE_MIN = "0.3.1";
 function exeVelho() { if (!APP || !APP.appVersion) return false; const a = String(APP.appVersion()).split(".").map(Number), b = EXE_MIN.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); } return false; }
 function bannerExe() {
   if (OV || !exeVelho() || document.getElementById("exeBan")) return;
   const d = document.createElement("div"); d.id = "exeBan"; d.className = "aviso"; d.style.margin = "10px 14px";
-  d.innerHTML = 'Tem um programa novo do Rush PoE 2 (' + EXE_MIN + '): daqui para frente ele se atualiza sozinho e envia as correções da rota (se você configurar a chave). <button class="btn pri" id="exeGo">Instalar agora</button> <span id="exeMsg" class="mute"></span>';
+  d.innerHTML = 'Tem um programa novo do Rush PoE 2 (' + EXE_MIN + '): grava o arquivo .build juntado direto na pasta do jogo. <button class="btn pri" id="exeGo">Instalar agora</button> <span id="exeMsg" class="mute"></span>';
   document.body.insertBefore(d, document.getElementById("main"));
   document.getElementById("exeGo").onclick = async () => {
     const m = document.getElementById("exeMsg"); m.textContent = "Baixando...";

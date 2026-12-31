@@ -1,13 +1,11 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "data": "2026-12-30",
   "notas": [
-    "Lê o arquivo .build (Planejador de Build do jogo) que o Mobalytics e o poe.ninja deixam baixar: gemas, suportes, passivas por faixa de nível e únicos",
-    "Fases da build do Path of Building: gemas por fase e árvore por fase, com os nomes das passivas que entram",
-    "Plano de gemas: nível do personagem para cada nível de gema",
-    "Resistências por ato (de -10% no Ato 2 até -60% no endgame), com aviso antes dos chefes",
-    "Regex pronto para a busca do vendedor e do baú",
-    "Cronômetro por ato com recorde; envio automático e seguro das correções da rota; atualização sem clicar (programa 0.3.0)"
+    "Arquivo .build completo: ordem das passivas (passo a passo), equipamento com prioridade de atributos, notas do autor sem os códigos de cor",
+    "Juntar vários .build (um por etapa) num arquivo só, com a faixa de nível de cada um, gravado direto na pasta BuildPlanner do jogo",
+    "Filtro sugerido pelo equipamento do guia (bases de arma e tipo de armadura)",
+    "Nomes dos suportes com o nível certo (ex.: Rage III)"
   ],
-  "exe_minimo": "0.3.0"
+  "exe_minimo": "0.3.1"
 }
