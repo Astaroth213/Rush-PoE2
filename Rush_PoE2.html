@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.1.0">
+<meta name="rush-version" content="0.2.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -71,6 +71,7 @@ body.ov #ov{display:block;background:rgba(20,17,16,.92);min-height:100vh}
     <button data-aba="rec">Recompensas</button>
     <button data-aba="prov">Ascendência</button>
     <button data-aba="gemas">Gemas e build</button>
+    <button data-aba="filtro">Filtro</button>
     <button data-aba="cfg">Configurar</button>
   </nav>
   <div class="chips" id="resumo"></div>
@@ -281,6 +282,90 @@ TELAS.prov = () => {
   return h + `</div>`;
 };
 
+
+/* ---------- Filtro de itens (sobre o filtro do NeverSink para PoE 2, licença MIT) ---------- */
+const NS_NIVEIS = [["0-SOFT", "Suave (mostra quase tudo)"], ["1-REGULAR", "Normal (recomendado na campanha)"], ["2-SEMI-STRICT", "Meio rígido"], ["3-STRICT", "Rígido"], ["4-VERY-STRICT", "Muito rígido"], ["5-UBER-STRICT", "Ultra rígido"], ["6-UBER-PLUS-STRICT", "Ultra rígido +"]];
+const NS_URL = (n) => "https://raw.githubusercontent.com/NeverSinkDev/NeverSink-Filter-for-PoE2/main/" + encodeURIComponent("NeverSink's filter 2 - " + n + ".filter");
+const ARMAS = [["Bows", "Arcos"], ["Crossbows", "Bestas"], ["Quarterstaves", "Bastões"], ["Spears", "Lanças"], ["Quivers", "Aljavas"], ["Wands", "Varinhas"], ["Staves", "Cajados"], ["Sceptres", "Cetros"], ["Foci", "Focos"], ["Daggers", "Adagas"], ["Talismans", "Talismãs"], ["Traps", "Armadilhas"],
+  ["One Hand Swords", "Espadas de uma mão"], ["Two Hand Swords", "Espadas de duas mãos"], ["One Hand Maces", "Maças de uma mão"], ["Two Hand Maces", "Maças de duas mãos"], ["Bucklers", "Broquéis"], ["Targes", "Escudos (Targe)"], ["Crest Shields", "Escudos com brasão"], ["Tower Shields", "Escudos torre"]];
+const DEFESAS = [["ar", "Armadura (Força)"], ["ev", "Evasão (Destreza)"], ["es", "Escudo de Energia (Inteligência)"], ["ar_ev", "Armadura + Evasão"], ["ar_es", "Armadura + Escudo de Energia"], ["ev_es", "Evasão + Escudo de Energia"]];
+const DEF_CLASSE = { Warrior: ["ar"], Marauder: ["ar"], Mercenary: ["ar_ev"], Duelist: ["ar_ev"], Ranger: ["ev"], Huntress: ["ev", "ar_ev"], Monk: ["ev_es"], Shadow: ["ev_es"], Witch: ["es"], Sorceress: ["es"], Druid: ["ar_es"], Templar: ["ar_es"] };
+function classesDaArma(t) {
+  const x = t.split(/\r?\n/).slice(0, 4).join(" ").toLowerCase(), c = [];
+  const tem = (k) => x.includes(k);
+  if (tem("crossbow")) c.push("Crossbows"); else if (tem("bow")) c.push("Bows");
+  if (tem("quarterstaff")) c.push("Quarterstaves"); else if (tem("staff")) c.push("Staves");
+  [["wand", "Wands"], ["sceptre", "Sceptres"], ["spear", "Spears"], ["dagger", "Daggers"], ["talisman", "Talismans"], ["focus", "Foci"], ["quiver", "Quivers"], ["buckler", "Bucklers"], ["tower shield", "Tower Shields"], ["targe", "Targes"], ["crest shield", "Crest Shields"], ["trap", "Traps"]].forEach(([k, v]) => { if (tem(k)) c.push(v); });
+  if (tem("sword")) c.push("One Hand Swords", "Two Hand Swords");
+  if (tem("mace") || tem("hammer") || tem("maul")) c.push("One Hand Maces", "Two Hand Maces");
+  return c;
+}
+function FLT() {
+  const p = P();
+  if (!p.flt) {
+    const b = p.build || {};
+    p.flt = { nivel: "1-REGULAR", armas: (b.armas || []).slice(), def: (DEF_CLASSE[b.classe] || []).slice(), gemas: true, jeweller: true, botas: true, joias: true, auto: true, ultimo: 0 };
+  }
+  return p.flt;
+}
+function regrasFiltro() {
+  const f = FLT(), q = (t) => '"' + String(t).replace(/"/g, "") + '"', R = [];
+  const ARM = ["Body Armours", "Boots", "Gloves", "Helmets", "Bucklers", "Crest Shields", "Foci", "Targes", "Tower Shields"];
+  R.push("#===============================================================================================================",
+    "# Rush PoE 2 - regras da sua campanha (" + new Date().toLocaleString("pt-BR") + ", personagem " + S.perfil.replace(/[\r\n]/g, "") + ")",
+    "# Gerado pelo Rush PoE 2 sobre o filtro do NeverSink para PoE 2 (licença MIT, github.com/NeverSinkDev/NeverSink-Filter-for-PoE2).",
+    "# As regras abaixo valem só na campanha (nível de área até 64). Do nível 65 em diante vale o filtro do NeverSink.",
+    "# Não é afiliado nem aprovado pela Grinding Gear Games.",
+    "#===============================================================================================================");
+  if (f.jeweller) R.push("", "# Orbes de Joalheiro (mais encaixes de suporte)", "Show", '\tBaseType == "Lesser Jeweller\'s Orb" "Greater Jeweller\'s Orb" "Perfect Jeweller\'s Orb"', "\tSetFontSize 45", "\tSetTextColor 255 255 255 255", "\tSetBorderColor 255 200 0 255", "\tSetBackgroundColor 120 60 0 255", "\tPlayEffect Orange", "\tMinimapIcon 0 Orange Star", "\tPlayAlertSound 1 250");
+  if (f.gemas) R.push("", "# Gemas brutas na campanha", "Show", "\tAreaLevel <= 64", '\tBaseType == "Uncut Skill Gem" "Uncut Support Gem" "Uncut Spirit Gem"', "\tSetFontSize 45", "\tSetTextColor 255 255 255 255", "\tSetBorderColor 0 200 255 255", "\tSetBackgroundColor 20 60 120 255", "\tPlayEffect Cyan", "\tMinimapIcon 1 Cyan Diamond", "\tPlayAlertSound 2 250");
+  if (f.armas.length) R.push("", "# Bases de arma da sua build (campanha)", "Show", "\tAreaLevel <= 64", "\tClass == " + f.armas.map(q).join(" "), "\tRarity Normal Magic Rare", "\tSetFontSize 40", "\tSetBorderColor 220 160 60 255", "\tMinimapIcon 2 Yellow Triangle");
+  const COND = { ar: ["> 0", "0", "0"], ev: ["0", "> 0", "0"], es: ["0", "0", "> 0"], ar_ev: ["> 0", "> 0", "0"], ar_es: ["> 0", "0", "> 0"], ev_es: ["0", "> 0", "> 0"] };
+  f.def.forEach((d) => { const c = COND[d]; if (!c) return; R.push("", "# Armaduras do seu tipo: " + (DEFESAS.find((x) => x[0] === d) || [d, d])[1], "Show", "\tAreaLevel <= 64", "\tClass == " + ARM.map(q).join(" "), "\tRarity Magic Rare", "\tBaseArmour " + c[0], "\tBaseEvasion " + c[1], "\tBaseEnergyShield " + c[2], "\tSetFontSize 38", "\tSetBorderColor 90 220 120 255", "\tMinimapIcon 2 Green Circle"); });
+  if (f.botas) R.push("", "# Botas mágicas e raras na campanha (velocidade de movimento)", "Show", "\tAreaLevel <= 64", '\tClass == "Boots"', "\tRarity Magic Rare", "\tSetFontSize 40", "\tSetBorderColor 120 200 255 255", "\tMinimapIcon 2 Blue Circle");
+  if (f.joias) R.push("", "# Anéis, amuletos e cintos raros na campanha (resistências)", "Show", "\tAreaLevel <= 64", '\tClass == "Rings" "Amulets" "Belts"', "\tRarity Rare", "\tSetFontSize 40", "\tSetBorderColor 255 120 200 255", "\tMinimapIcon 2 Pink Circle");
+  return R.join("\n") + "\n\n";
+}
+async function gravarFiltro(auto) {
+  const f = FLT(), m = document.getElementById("fltMsg");
+  if (m && !auto) m.textContent = "Baixando o filtro do NeverSink e juntando as regras da sua campanha...";
+  try {
+    const r = await fetch(NS_URL(f.nivel), { cache: "no-store" });
+    if (!r.ok) throw new Error("NeverSink HTTP " + r.status);
+    const ns = await r.text();
+    if (!/NeverSink/.test(ns) || ns.length < 100000) throw new Error("arquivo do NeverSink inválido");
+    const txt = regrasFiltro() + ns;
+    if (APP && APP.saveFilter) {
+      const g = await APP.saveFilter("RushPoE2", txt);
+      if (!g || !g.ok) throw new Error((g && g.erro) || "não consegui gravar");
+      f.ultimo = Date.now(); f.assin = assinFiltro(); salvar();
+      if (m) m.innerHTML = '<span class="ok">Filtro gravado:</span> ' + esc(g.path) + '<br>No jogo: Esc → Opções → Interface → role até o fim → escolha <b>RushPoE2</b>. Se o jogo já estava aberto, escolha de novo para recarregar.';
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" })); a.download = "RushPoE2.filter"; a.click();
+      if (m) m.textContent = "Arquivo baixado. Coloque em Documentos\\My Games\\Path of Exile 2.";
+    }
+  } catch (x) { if (m) m.innerHTML = '<span class="bad">Não consegui gerar o filtro:</span> ' + esc(x.message || x); }
+}
+const assinFiltro = () => JSON.stringify([FLT().nivel, FLT().armas, FLT().def, FLT().gemas, FLT().jeweller, FLT().botas, FLT().joias]);
+TELAS.filtro = () => {
+  const f = FLT(), b = P().build;
+  const box = (k, t) => `<label style="display:block"><input type="checkbox" data-a="flt" data-k="${k}" ${f[k] ? "checked" : ""}> ${t}</label>`;
+  return `<div class="painel"><h2>Filtro de itens da campanha</h2>
+    <p>O programa baixa o filtro do <b>NeverSink</b> (o mais usado do jogo, já atualizado para a 1.0) e coloca por cima as regras da sua campanha. O filtro é um recurso oficial do jogo: não tem risco de banimento.</p>
+    <p class="mute">As regras do Rush valem só até o nível de área 64 (campanha). No endgame (65+) vale o filtro do NeverSink puro.</p></div>
+    <div class="grid2"><div class="painel"><h3>Rigor do NeverSink</h3>
+      <select data-a="fltNivel">${NS_NIVEIS.map(([v, t]) => `<option value="${v}" ${f.nivel === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <h3>Destaques</h3>${box("gemas", "Gemas brutas maiores e com som (campanha)")}${box("jeweller", "Orbes de Joalheiro (Lesser, Greater e Perfect)")}${box("botas", "Botas mágicas e raras (velocidade)")}${box("joias", "Anéis, amuletos e cintos raros (resistências)")}
+      ${box("auto", "Regravar sozinho quando eu mudar a build ou estas opções")}</div>
+    <div class="painel"><h3>Armaduras do seu tipo</h3>${b && b.classe ? `<p class="mute">Sugestão para ${esc(b.classe)}. Mude se a sua build usar outro tipo.</p>` : `<p class="mute">Importe a build em "Gemas e build" para eu sugerir.</p>`}
+      ${DEFESAS.map(([v, t]) => `<label style="display:block"><input type="checkbox" data-a="fltDef" data-v="${v}" ${f.def.includes(v) ? "checked" : ""}> ${t}</label>`).join("")}</div></div>
+    <div class="painel"><h3>Bases de arma da sua build</h3>${b && (b.armas || []).length ? `<p class="mute">Pela build importada: ${b.armas.map((a) => esc((ARMAS.find((x) => x[0] === a) || [a, a])[1])).join(", ")}.</p>` : ""}
+      <div class="chips">${ARMAS.map(([v, t]) => `<label class="chip"><input type="checkbox" data-a="fltArma" data-v="${v}" ${f.armas.includes(v) ? "checked" : ""}> ${t}</label>`).join("")}</div></div>
+    <div class="painel"><button class="btn pri" data-a="fltGo">Gerar e gravar o filtro</button> ${f.ultimo ? `<span class="mute">Último: ${new Date(f.ultimo).toLocaleString("pt-BR")}</span>` : ""}<div id="fltMsg" style="margin-top:8px"></div>
+      <p class="mute">Filtro do NeverSink: licença MIT (github.com/NeverSinkDev/NeverSink-Filter-for-PoE2).</p></div>`;
+};
+function filtroAuto() { const f = FLT(); if (f.auto && f.ultimo && APP && APP.saveFilter && !OV && f.assin !== assinFiltro()) gravarFiltro(true); }
+
 /* ---------- Path of Building (PoE 2) ---------- */
 async function decodificarPob(txt) {
   txt = String(txt || "").trim();
@@ -317,6 +402,12 @@ function lerBuild(xml) {
     if (!gems.some((g) => !g.sup)) gems[0].sup = false;
     r.skills.push({ grupo: s.getAttribute("label") || "", slot: s.getAttribute("slot") || "", gems });
   });
+  // armas equipadas (para sugerir as bases no filtro)
+  const itens = {}; doc.querySelectorAll("Items Item").forEach((it) => { itens[it.getAttribute("id")] = it.textContent || ""; });
+  const set = doc.querySelector("Items ItemSet");
+  const slots = set ? [...set.querySelectorAll("Slot")] : [];
+  r.armas = [];
+  slots.forEach((sl) => { if (/^Weapon [12]$/.test(sl.getAttribute("name") || "")) { const t = itens[sl.getAttribute("itemId")]; if (t) classesDaArma(t).forEach((c) => { if (!r.armas.includes(c)) r.armas.push(c); }); } });
   const spec = doc.querySelector("Tree Spec");
   if (spec) { r.pontos = (spec.getAttribute("nodes") || "").split(",").filter(Boolean).length; r.arvore = spec.getAttribute("treeVersion") || ""; }
   return r;
@@ -396,9 +487,14 @@ document.addEventListener("click", async (e) => {
   if (a === "perfil") { trocarPerfil(document.getElementById("perfSel").value); render(); }
   if (a === "zerar" && confirm("Zerar o progresso de " + S.perfil + "?")) { S.perfis[S.perfil] = novoPerfil(); salvar(); render(); }
   if (a === "atualizar" && APP) { const m = document.getElementById("updMsg"); m.textContent = "Procurando..."; const r = await APP.checkUpdate(); m.textContent = r && r.ok ? (r.nova ? "Atualizado para " + r.version + ". Feche e abra o programa." : "Você já tem a versão mais nova.") : "Não consegui verificar agora."; }
+  if (a === "fltGo") gravarFiltro(false);
   if (a === "pob") {
     const m = document.getElementById("pobMsg"); m.textContent = "Lendo...";
-    try { p.build = lerBuild(await decodificarPob(document.getElementById("pobTxt").value)); salvar(); render(); }
+    try {
+      p.build = lerBuild(await decodificarPob(document.getElementById("pobTxt").value));
+      const f = FLT(); if (!f.ultimo) { f.armas = (p.build.armas || []).slice(); f.def = (DEF_CLASSE[p.build.classe] || f.def).slice(); }
+      salvar(); render(); filtroAuto();
+    }
     catch (x) { m.textContent = "Não consegui ler: " + (x.message || x); }
   }
 });
@@ -407,6 +503,9 @@ document.addEventListener("change", (e) => {
   if (a === "feito") { p.feitos[el.dataset.k] = el.checked; salvar(); render(); }
   if (a === "rec") { p.rec[el.dataset.id] = el.checked; if (el.checked) delete p.recProv[el.dataset.id]; salvar(); render(); }
   if (a === "prov") { p.prov[el.dataset.i] = el.checked; salvar(); render(); }
+  if (a === "flt") { FLT()[el.dataset.k] = el.checked; salvar(); filtroAuto(); }
+  if (a === "fltNivel") { FLT().nivel = el.value; salvar(); filtroAuto(); }
+  if (a === "fltDef" || a === "fltArma") { const lista = a === "fltDef" ? FLT().def : FLT().armas, v = el.dataset.v, i = lista.indexOf(v); if (el.checked && i < 0) lista.push(v); if (!el.checked && i >= 0) lista.splice(i, 1); salvar(); filtroAuto(); }
 });
 if (APP && APP.onPageUpdated) APP.onPageUpdated((r) => { if (r && r.nova) { const m = document.getElementById("updMsg"); if (m) m.textContent = "Versão " + r.version + " baixada. Feche e abra o programa."; } });
 

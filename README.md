@@ -9,6 +9,7 @@ Assistente da campanha do **Path of Exile 2** (versão 1.0: Atos 1 a 6, sem Inte
 - Recompensas permanentes (Espírito, pontos de passiva, resistências, vida) com aviso quando você sai de um ato sem elas
 - Ascendência: os 8 pontos, onde ficam a Provação dos Sekhemas e a Provação do Caos e que chave usar
 - Gemas e build: importar do Path of Building do PoE 2 (0.25 ou mais novo) e ver quantos encaixes cada habilidade precisa
+- Filtro de itens: o filtro do NeverSink para PoE 2 (licença MIT) com as regras da sua campanha por cima, gravado direto na pasta do jogo
 - Perfis por personagem (troca sozinho pelo nome no log)
 
 ## Atalhos
@@ -32,6 +33,8 @@ Assistente da campanha do **Path of Exile 2** (versão 1.0: Atos 1 a 6, sem Inte
 | `testes/verificar.js` | Verificação automática usada pelo GitHub |
 
 Depois de mudar a página ou os dados: `node ferramentas/montar.js`, aumente a versão na página e no `versao.json` e envie para o `main`. O GitHub verifica e libera para o ramo `liberado`, de onde o programa se atualiza.
+
+Filtro de itens: [NeverSink's filter for PoE 2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2), licença MIT, baixado direto do repositório dele.
 
 Os textos da rota foram escritos para este projeto, usando guias da comunidade só como referência.
 
