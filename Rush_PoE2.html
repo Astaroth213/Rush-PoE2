@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.8.0">
+<meta name="rush-version" content="0.9.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -72,6 +72,7 @@ body.ov #ov{display:block;background:rgba(20,17,16,.92);min-height:100vh}
     <button data-aba="prov">Ascendência</button>
     <button data-aba="gemas">Gemas e build</button>
     <button data-aba="craft">Craft</button>
+    <button data-aba="mercado">Mercado</button>
     <button data-aba="filtro">Filtro</button>
     <button data-aba="cfg">Configurar</button>
   </nav>
@@ -520,6 +521,90 @@ TELAS.craft = () => {
   });
   if ((CI.receitas || []).length) h += `<div class="painel"><h2>Receitas prontas</h2>${CI.receitas.map((rc) => `<details><summary><b>${esc(rc.nome)}</b> <span class="mute">${esc(rc.quando || "")}</span></summary><ol>${(rc.passos || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${rc.custo_aprox ? `<p class="mute">Custo aproximado (preços do começo da liga): ${esc(rc.custo_aprox)}</p>` : ""}</details>`).join("")}</div>`;
   if ((CIr.dicas || []).length) h += `<div class="painel"><h3>Dicas</h3><ul>${CIr.dicas.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></div>`;
+  return h;
+};
+
+
+/* ===================== MERCADO (assistente de trade) =====================
+   Os preços vêm do Robô do Mercado (GitHub), que lê 1 vez por hora o histórico OFICIAL da Casa de Câmbio da GGG.
+   O programa só lê o resultado (um arquivo no GitHub): nada é comprado ou vendido sozinho. */
+const MERC_URL = "https://raw.githubusercontent.com/Astaroth213/Rush-PoE2/mercado/analise.json";
+let MERC = null, MERC_ERRO = "", MERC_FILTRO = "Tudo", MERC_FORM = null;
+function formMercado() {
+  if (!MERC_FORM) return "";
+  if (MERC_FORM.tipo === "compra") { const c = (MERC.compras || []).find((x) => x.id === MERC_FORM.id); if (!c) return ""; return `<div class="aviso" style="margin:8px 0"><b>Registrar compra: ${esc(c.n)}</b><br>Quantidade <input type="text" id="mfQtd" value="1" style="width:80px"> · Preço de cada, em Exaltados <input type="text" id="mfPreco" value="${c.p}" style="width:110px"> <button class="btn pri" data-a="mercOk">Guardar</button> <button class="btn" data-a="mercCancelar">Cancelar</button></div>`; }
+  const c = CARTEIRA()[MERC_FORM.i]; if (!c) return ""; const st = statusCarteira(c);
+  return `<div class="aviso" style="margin:8px 0"><b>Registrar venda: ${esc(c.n)}</b> (${c.qtd} un.)<br>Vendeu cada uma por (Exaltados) <input type="text" id="mfPreco" value="${st.agora || c.preco}" style="width:110px"> <button class="btn pri" data-a="mercOk">Guardar</button> <button class="btn" data-a="mercCancelar">Cancelar</button></div>`;
+}
+try { const c = JSON.parse(localStorage.getItem("rushPoe2Mercado") || "null"); if (c && c.compras) MERC = c; } catch (e) {}
+async function baixarMercado(manual) {
+  try {
+    const r = await fetch(MERC_URL + "?t=" + Math.floor(Date.now() / 300000), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    MERC = await r.json(); MERC_ERRO = "";
+    try { localStorage.setItem("rushPoe2Mercado", JSON.stringify(MERC)); } catch (e) {}
+    avisosMercado();
+  } catch (e) { MERC_ERRO = "Não consegui baixar os preços agora (" + (e.message || e) + ")."; }
+  if (S.aba === "mercado" && !OV) render();
+}
+const CARTEIRA = () => (S.carteira = S.carteira || []);
+const fmtEx = (p) => { if (!p) return "-"; const d = MERC && MERC.divinoEx; if (d && p >= d * 0.5) return (p / d).toFixed(2) + " Div"; if (p >= 1) return (+p.toPrecision(3)) + " Ex"; return "1 Ex = " + (+(1 / p).toPrecision(3)) + " un."; };
+function sparkSvg(serie, cor) {
+  if (!serie || serie.length < 2) return "";
+  const mn = Math.min(...serie), mx = Math.max(...serie), w = 110, h = 28;
+  const pts = serie.map((v, i) => (i / (serie.length - 1) * w).toFixed(1) + "," + (h - 2 - ((v - mn) / ((mx - mn) || 1)) * (h - 4)).toFixed(1)).join(" ");
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="1.6"/></svg>`;
+}
+function statusCarteira(c) {
+  const t = MERC && MERC.todos && MERC.todos[c.id]; const agora = t ? t[2] : 0;
+  if (!agora) return { agora: 0, var: 0, txt: "sem preço agora", cls: "mute" };
+  const v = (agora / c.preco - 1) * 100;
+  if (c.alvo && agora >= c.alvo) return { agora, var: v, txt: "Chegou no alvo: hora de vender", cls: "ok" };
+  if (c.stop && agora <= c.stop) return { agora, var: v, txt: "Caiu abaixo do limite: considere vender para não perder mais", cls: "bad" };
+  return { agora, var: v, txt: "Segurar", cls: "mute" };
+}
+function avisosMercado() {
+  if (OV || typeof Notification === "undefined") return;
+  S.avisados = S.avisados || {};
+  CARTEIRA().forEach((c) => {
+    const st = statusCarteira(c); if (st.cls === "mute") return;
+    const k = c.quando + ":" + st.cls; if (S.avisados[k]) return; S.avisados[k] = Date.now();
+    try { new Notification("Rush PoE 2 · Mercado", { body: c.n + ": " + st.txt + " (" + fmtEx(st.agora) + ", " + (st.var >= 0 ? "+" : "") + st.var.toFixed(1) + "%)" }); } catch (e) {}
+  });
+  if (S.avisoTop !== false && MERC && MERC.compras && MERC.compras[0] && MERC.compras[0].conf === "alta") {
+    const c = MERC.compras[0], k = "top:" + c.id + ":" + Math.floor(MERC.horaDados / 86400000);
+    if (!S.avisados[k]) { S.avisados[k] = Date.now(); try { new Notification("Rush PoE 2 · Oportunidade", { body: c.n + " está " + c.motivo[0] + ". Ganho estimado " + c.ganho + "%." }); } catch (e) {} }
+  }
+  salvar();
+}
+setInterval(() => { if (!OV) baixarMercado(false); }, 15 * 60 * 1000);
+setTimeout(() => { if (!OV) baixarMercado(false); }, 2500);
+TELAS.mercado = () => {
+  let h = `<div class="painel"><h2>Mercado: o que vale comprar agora</h2>
+    <p>O <b>assistente de trade</b> olha <b>todos os itens da Casa de Câmbio</b> de hora em hora (histórico oficial da GGG) e mostra os que estão <b>abaixo da média e pararam de cair</b>, com volume para você conseguir vender depois. Também mostra o que está <b>caro</b> (bom para vender).</p>
+    <p class="warn">Não é garantia: é leitura de tendência. Patches, streamers e o fim da liga mudam tudo. Use só o que pode perder. A compra e a venda são sempre feitas por você, no jogo: nunca use programa que negocia sozinho (dá banimento).</p>`;
+  if (!MERC) return h + `<p>${MERC_ERRO ? esc(MERC_ERRO) : "Baixando os preços..."}</p><button class="btn" data-a="mercAtual">Tentar de novo</button></div>`;
+  const idade = Math.round((Date.now() - MERC.horaDados) / 3600000);
+  h += `<div class="chips"><span class="chip">Liga <b>${esc(MERC.liga || "-")}</b></span><span class="chip">1 Divino = <b>${MERC.divinoEx || "-"} Ex</b></span><span class="chip">Dados de ${idade <= 1 ? "agora há pouco" : "há " + idade + " h"}</span><span class="chip">Histórico: <b>${Math.round((MERC.horasHistorico || 0) / 24 * 10) / 10} dias</b></span> <button class="btn" data-a="mercAtual">Atualizar</button></div>
+    ${(MERC.horasHistorico || 0) < 72 ? `<div class="aviso">O robô ainda está juntando histórico (${MERC.horasHistorico || 0} h). Com menos de 3 dias as recomendações são mais fracas: comece com pouco.</div>` : ""}
+    ${idade > 6 ? `<div class="aviso bad">Os preços estão atrasados (${idade} h). O robô ainda está alcançando o presente ou está sem rodar: não compre pela lista até atualizar.</div>` : ""}
+    ${MERC_ERRO ? `<p class="bad">${esc(MERC_ERRO)}</p>` : ""}</div>`;
+  const cats = ["Tudo", ...new Set((MERC.compras || []).concat(MERC.vendas || []).map((x) => x.c))];
+  h += `<div class="chips" style="margin-bottom:10px">${cats.map((c) => `<button class="btn ${MERC_FILTRO === c ? "on" : ""}" data-a="mercCat" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+  const fl = (x) => MERC_FILTRO === "Tudo" || x.c === MERC_FILTRO;
+  const comp = (MERC.compras || []).filter(fl);
+  h += `<div class="painel"><h2>🟢 Melhores compras agora</h2>${comp.length ? `<table><tr><th>#</th><th>Item</th><th>Preço</th><th>Média 7 dias</th><th>Vender em</th><th>Ganho est.</th><th>Confiança</th><th>7 dias</th><th></th></tr>
+    ${comp.map((c, i) => `<tr><td>${i + 1}</td><td><b>${esc(c.n)}</b><div class="mute">${esc(c.c)} · ${c.motivo.map(esc).join(" · ")}</div></td><td>${fmtEx(c.p)}</td><td>${fmtEx(c.m7)}</td><td>${fmtEx(c.alvo)}<div class="mute">limite: ${fmtEx(c.stop)}</div></td><td class="ok"><b>+${c.ganho}%</b></td>
+      <td class="${c.conf === "alta" ? "ok" : c.conf === "média" ? "warn" : "mute"}">${c.conf}</td><td>${sparkSvg(c.serie, "#5fb36a")}</td><td><button class="btn" data-a="mercComprei" data-id="${esc(c.id)}">Comprei</button></td></tr>`).join("")}</table>
+    ${MERC_FORM && MERC_FORM.tipo === "compra" ? formMercado() : ""}
+    <p class="mute">Ganho estimado já desconta a diferença entre o preço de compra e o de venda. "Limite" é onde vale vender para não perder mais se o preço virar.</p>` : `<p class="mute">Nenhuma boa compra agora${MERC_FILTRO !== "Tudo" ? " nesta categoria" : ""}. O mercado está sem descontos claros: é melhor esperar.</p>`}</div>`;
+  const ven = (MERC.vendas || []).filter(fl);
+  h += `<div class="painel"><h2>🔴 Caros agora (bom para vender se você tiver)</h2>${ven.length ? `<table><tr><th>Item</th><th>Preço</th><th>Média 7 dias</th><th>Acima da média</th><th>7 dias</th></tr>${ven.map((v) => `<tr><td><b>${esc(v.n)}</b><div class="mute">${esc(v.c)} · ${v.motivo.map(esc).join(" · ")}</div></td><td>${fmtEx(v.p)}</td><td>${fmtEx(v.m7)}</td><td class="bad">+${v.premio}%</td><td>${sparkSvg(v.serie, "#d0473a")}</td></tr>`).join("")}</table>` : `<p class="mute">Nada muito acima da média agora.</p>`}</div>`;
+  const cart = CARTEIRA();
+  h += `<div class="painel"><h2>💼 Minha carteira</h2>${MERC_FORM && MERC_FORM.tipo === "venda" ? formMercado() : ""}${cart.length ? `<table><tr><th>Item</th><th>Comprei</th><th>Agora</th><th>Variação</th><th>O que fazer</th><th></th></tr>${cart.map((c, i) => { const st = statusCarteira(c); return `<tr><td><b>${esc(c.n)}</b><div class="mute">${c.qtd} un. · ${new Date(c.quando).toLocaleDateString("pt-BR")}</div></td><td>${fmtEx(c.preco)}</td><td>${fmtEx(st.agora)}</td><td class="${st.var >= 0 ? "ok" : "bad"}">${st.agora ? (st.var >= 0 ? "+" : "") + st.var.toFixed(1) + "%" : "-"}</td><td class="${st.cls}">${esc(st.txt)}<div class="mute">alvo ${fmtEx(c.alvo)} · limite ${fmtEx(c.stop)}</div></td><td><button class="btn" data-a="mercVendi" data-i="${i}">Vendi</button></td></tr>`; }).join("")}</table>` : `<p class="mute">Quando comprar algo, clique em <b>Comprei</b> na lista: o Rush avisa (notificação do Windows) quando chegar no alvo ou cair abaixo do limite.</p>`}
+    ${S.lucroMercado ? `<p>Resultado das vendas registradas: <b class="${S.lucroMercado >= 0 ? "ok" : "bad"}">${S.lucroMercado >= 0 ? "+" : ""}${(+S.lucroMercado.toPrecision(4))} Ex</b></p>` : ""}
+    <label style="display:block;margin-top:6px"><input type="checkbox" data-a="mercAvisoTop" ${S.avisoTop !== false ? "checked" : ""}> Avisar também quando surgir uma compra com confiança alta</label></div>
+    <div class="painel"><p class="mute">Como o assistente decide: ${esc(MERC.regras || "")} Só entram itens com preço padrão da Casa de Câmbio (moedas, essências, presságios, runas, fragmentos...). Fonte: histórico público da Casa de Câmbio da Grinding Gear Games.</p></div>`;
   return h;
 };
 
@@ -1057,6 +1142,17 @@ document.addEventListener("click", async (e) => {
   if (a === "juntarArq") document.getElementById("juntarFile").click();
   if (a === "juntarTirar") { JUNTAR.splice(+el.dataset.i, 1); render(); }
   if (a === "juntarGo") gravarJuntado();
+  if (a === "mercAtual") { MERC_ERRO = ""; baixarMercado(true); }
+  if (a === "mercCat") { MERC_FILTRO = el.dataset.v; render(); }
+  if (a === "mercComprei") { MERC_FORM = { tipo: "compra", id: el.dataset.id }; render(); }
+  if (a === "mercVendi") { MERC_FORM = { tipo: "venda", i: +el.dataset.i }; render(); }
+  if (a === "mercCancelar") { MERC_FORM = null; render(); }
+  if (a === "mercOk") {
+    const num = (id) => parseFloat(String((document.getElementById(id) || {}).value || "").replace(",", "."));
+    if (MERC_FORM && MERC_FORM.tipo === "compra") { const c = (MERC.compras || []).find((x) => x.id === MERC_FORM.id); if (c) CARTEIRA().push({ id: c.id, n: c.n, qtd: Math.max(1, num("mfQtd") || 1), preco: num("mfPreco") || c.p, alvo: c.alvo, stop: c.stop, quando: Date.now() }); }
+    if (MERC_FORM && MERC_FORM.tipo === "venda") { const c = CARTEIRA()[MERC_FORM.i]; if (c) { S.lucroMercado = (S.lucroMercado || 0) + ((num("mfPreco") || c.preco) - c.preco) * c.qtd; CARTEIRA().splice(MERC_FORM.i, 1); } }
+    MERC_FORM = null; salvar(); render();
+  }
   if (a === "faseG") { p.faseGemas = +el.dataset.i; salvar(); render(); }
   if (a === "chaveSalvar") { const r = await APP.tokenSet(document.getElementById("chave").value); document.getElementById("chave").value = ""; if (r && r.ok) { chaveOk = true; msgEnvio("Chave guardada."); render(); } else msgEnvio((r && r.erro) || "Não consegui guardar."); }
   if (a === "chaveTirar") { await APP.tokenClear(); chaveOk = false; msgEnvio("Chave removida. Nada mais é enviado."); render(); }
@@ -1080,6 +1176,7 @@ document.addEventListener("change", (e) => {
   if (a === "rec") { p.rec[el.dataset.id] = el.checked; if (el.checked) delete p.recProv[el.dataset.id]; salvar(); render(); }
   if (a === "prov") { p.prov[el.dataset.i] = el.checked; salvar(); render(); }
   if (a === "rxSel") { const l = RX().sel, v = el.dataset.v, i = l.indexOf(v); if (el.checked && i < 0) l.push(v); if (!el.checked && i >= 0) l.splice(i, 1); salvar(); render(); }
+  if (a === "mercAvisoTop") { S.avisoTop = el.checked; salvar(); }
   if (a === "flt") { FLT()[el.dataset.k] = el.checked; salvar(); filtroAuto(); }
   if (a === "fltNivel") { FLT().nivel = el.value; salvar(); filtroAuto(); }
   if (a === "fltDef" || a === "fltArma") { const lista = a === "fltDef" ? FLT().def : FLT().armas, v = el.dataset.v, i = lista.indexOf(v); if (el.checked && i < 0) lista.push(v); if (!el.checked && i >= 0) lista.splice(i, 1); salvar(); filtroAuto(); }

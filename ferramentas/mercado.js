@@ -26,7 +26,8 @@ const ligaBoa = (l) => l && !/standard|early access|^hc |hardcore|ssf|\(PL\d+\)/
 
 (async () => {
   const est = ler('estado.json', {});
-  const hist = ler('historico.json', { liga: null, h: {} });
+  let hist = ler('historico.json', { liga: null, h: {} });
+  if (hist.v !== 2) { hist = { v: 2, liga: null, h: {} }; delete est.proximo; }   // formato novo: preço = volume em Ex ÷ volume do item
   const agoraH = Math.floor(Date.now() / 3600000) * 3600;
   let id = est.proximo || (agoraH - BACKFILL * 3600);
   if (id < agoraH - HORAS_HIST * 3600) id = agoraH - BACKFILL * 3600;
@@ -45,7 +46,8 @@ const ligaBoa = (l) => l && !/standard|early access|^hc |hardcore|ssf|\(PL\d+\)/
     const par = (a, b) => doLiga.find((m) => m.market_pair && m.market_pair.includes(a) && m.market_pair.includes(b));
     const cot = (m, x, base) => { const lo = m.lowest_ratio || {}, hi = m.highest_ratio || {}; const v1 = lo[x] ? lo[base] / lo[x] : 0, v2 = hi[x] ? hi[base] / hi[x] : 0; const vs = [v1, v2].filter((v) => v > 0 && isFinite(v)); return vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : 0; };
     const md = par(DIV, EX), mc = par(CAOS, EX);
-    const divEx = md ? cot(md, DIV, EX) : (hist.divEx || 0), caosEx = mc ? cot(mc, CAOS, EX) : (hist.caosEx || 0);
+    const porVol = (m, x) => { const v = m && m.volume_traded || {}; return v[x] > 0 && v[EX] > 0 ? v[EX] / v[x] : 0; };
+    const divEx = porVol(md, DIV) || (md ? cot(md, DIV, EX) : 0) || hist.divEx || 0, caosEx = porVol(mc, CAOS) || (mc ? cot(mc, CAOS, EX) : 0) || hist.caosEx || 0;
     if (divEx) hist.divEx = divEx; if (caosEx) hist.caosEx = caosEx;
     const soma = {};
     doLiga.forEach((m) => {
@@ -53,15 +55,15 @@ const ligaBoa = (l) => l && !/standard|early access|^hc |hardcore|ssf|\(PL\d+\)/
       [[a, b], [b, a]].forEach(([x, base]) => {
         const f = base === EX ? 1 : base === DIV ? divEx : base === CAOS ? caosEx : 0;
         if (!f || x === EX) return;
-        const p = cot(m, x, base) * f, vol = ((m.volume_traded || {})[base] || 0) * f;   // volume em Exaltados
-        if (!(p > 0) || !(vol > 0)) return;
-        const s = soma[x] || (soma[x] = { pv: 0, v: 0, n: 0 });
-        s.pv += p * vol; s.v += vol; s.n += (m.volume_traded || {})[x] || 0;
+        // o volume da GGG é um total móvel das últimas horas; a divisão volume da moeda ÷ volume do item é o preço médio negociado
+        const vb = ((m.volume_traded || {})[base] || 0) * f, vx = (m.volume_traded || {})[x] || 0;
+        if (!(vb > 0) || !(vx > 0)) return;
+        const s = soma[x] || (soma[x] = { v: 0, n: 0 });
+        s.v += vb; s.n += vx;
       });
     });
     const hora = Math.floor(id / 3600);
-    Object.entries(soma).forEach(([x, s]) => { const a = hist.h[x] || (hist.h[x] = []); if (!a.length || a[a.length - 1][0] < hora) a.push([hora, +(s.pv / s.v).toPrecision(5), +s.v.toPrecision(4), s.n]); });
-    if (divEx) { const a = hist.h[DIV] || (hist.h[DIV] = []); if (!a.length || a[a.length - 1][0] < hora) a.push([hora, +divEx.toPrecision(5), md ? +((md.volume_traded || {})[EX] || 0) : 0, md ? +((md.volume_traded || {})[DIV] || 0) : 0]); }
+    Object.entries(soma).forEach(([x, s]) => { const a = hist.h[x] || (hist.h[x] = []); if (!a.length || a[a.length - 1][0] < hora) a.push([hora, +(s.v / s.n).toPrecision(5), +s.v.toPrecision(4), s.n]); });
     const prox = j.next_change_id;
     if (!prox || prox <= id) { id = id; break; }        // chegou ao fim: a próxima hora ainda não existe
     id = prox;
