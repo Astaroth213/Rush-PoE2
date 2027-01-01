@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="rush-version" content="0.10.0">
+<meta name="rush-version" content="0.11.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rush PoE 2</title>
 <style>
@@ -47,6 +47,7 @@ textarea{min-height:70px}
 @media(max-width:800px){.grid2{grid-template-columns:1fr}}
 .aviso{border-left:3px solid var(--yellow);padding:6px 10px;background:#2a2510;border-radius:4px;margin:6px 0}
 .aviso.bad{border-color:var(--red);background:#2b1512}
+.aviso.lar{border-color:#e08a2e;background:#2b1d0e}
 .barra{height:8px;background:#120f0d;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
 .barra i{display:block;height:100%;background:var(--gold)}
 .gema{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 7px;margin:2px;font-size:12.5px}
@@ -530,8 +531,9 @@ TELAS.craft = () => {
 /* ===================== MERCADO (assistente de trade) =====================
    Os preços vêm do Robô do Mercado (GitHub), que lê 1 vez por hora o histórico OFICIAL da Casa de Câmbio da GGG.
    O programa só lê o resultado (um arquivo no GitHub): nada é comprado ou vendido sozinho.
-   Formato v3: analise.json (lista, placar, todos) e detalhe.json (histórico de 6 em 6 h, só quando abrir um item).
-   Arquivos antigos (sem "v") continuam funcionando: os campos novos simplesmente não aparecem. */
+   Formato v4: analise.json (lista, placar, placar ao vivo, regra, pausa, todos em lista) e detalhe.json (histórico de 6 em 6 h, só quando abrir um item).
+   v3 (todos como objeto, ids longos "Metadata/Items/...") e arquivos antigos (sem "v") continuam funcionando:
+   um só adaptador (indexarMerc) transforma qualquer formato num mapa interno por id CURTO. */
 const MERC_URL = "https://raw.githubusercontent.com/Astaroth213/Rush-PoE2/mercado/analise.json";
 const MERC_DET_URL = "https://raw.githubusercontent.com/Astaroth213/Rush-PoE2/mercado/detalhe.json";
 const MERC_H = 3600000, MERC_ATRASO_H = 7, MERC_PARADO_H = 3, MERC_GANHO_MIN = 3, MERC_REAVISO = 6 * MERC_H;
@@ -550,29 +552,74 @@ async function buscarMerc(url, qual, temDados) {
   const et = r.headers.get("ETag"); if (et) { MERC_ETAG[qual] = et; if (qual === "a") try { localStorage.setItem("rushPoe2MercadoEtag", et); } catch (e) {} }
   return r.json();
 }
-try { const c = JSON.parse(localStorage.getItem("rushPoe2Mercado") || "null"); if (c && c.compras) MERC = c; } catch (e) {}
+// ---------- adaptador v3/v4 -> mapa interno por id curto ----------
+const idCurto = (id) => String(id || "").replace(/^Metadata\/Items\//, "");
+let MERC_IX = { map: {}, lista: [], cats: [], compra: {}, venda: {} };
+function indexarMerc(m) {
+  const ix = { map: {}, lista: [], cats: [], compra: {}, venda: {} };
+  if (!m) return (MERC_IX = ix);
+  ["compras", "vendas"].forEach((k) => (m[k] || []).forEach((x) => { x.id = idCurto(x.id); }));
+  (m.compras || []).forEach((x) => { ix.compra[x.id] = x; });
+  (m.vendas || []).forEach((x) => { ix.venda[x.id] = x; });
+  const cats = Array.isArray(m.cats) ? m.cats : [], porques = Array.isArray(m.porques) ? m.porques : [];
+  const add = (id, n, c, p, m7, t24, vol, liq, spread, sinal, porque, ruido) => {
+    id = idCurto(id); const it = { id, n: n || "", c: c || "", p: +p || 0, m7: +m7 || 0, t24, vol, liq: liq == null ? undefined : liq ? 1 : 0, spread, sinal, porque: porque || "", ruido: ruido ? 1 : 0, s: sa(n) };
+    ix.map[id] = it; ix.lista.push(it);
+  };
+  if (Array.isArray(m.todos)) // v4: [id, nome, catIdx, preco, media7, t24, volDia, liquido, spread, sinal, porqueIdx, ruido]
+    m.todos.forEach((r) => { if (Array.isArray(r) && r[0]) add(r[0], r[1], typeof r[2] === "number" ? cats[r[2]] : r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] >= 0 ? porques[r[10]] : "", r[11]); });
+  else if (m.todos && typeof m.todos === "object") // v3 / antigo: { id: [nome, categoria, preço, média 7d, 24h %, volume/dia, líquido, spread, sinal] }
+    Object.entries(m.todos).forEach(([id, x]) => { if (Array.isArray(x)) add(id, x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[8], "", 0); });
+  // itens das listas que não vieram em "todos"
+  (m.compras || []).concat(m.vendas || []).forEach((x) => { if (!ix.map[x.id]) add(x.id, x.n, x.c, x.p, x.m7, undefined, x.volDia, undefined, x.spread, "", "", 0); });
+  ix.cats = [...new Set(cats.concat(ix.lista.map((x) => x.c)).filter(Boolean))];
+  return (MERC_IX = ix);
+}
+// ids antigos guardados (carteira, observação, silenciados, avisos) passam para o id curto uma vez só
+function migrarIdsMerc() {
+  let mudou = false;
+  const c = (id) => { const n = idCurto(id); if (n !== id) mudou = true; return n; };
+  (S.carteira || []).forEach((x) => { if (x && x.id) x.id = c(x.id); });
+  ["mercObs", "mercMudo"].forEach((k) => { if (Array.isArray(S[k])) S[k] = [...new Set(S[k].map(c))]; });
+  if (S.mercAvisados && typeof S.mercAvisados === "object") { const A = {}; Object.entries(S.mercAvisados).forEach(([k, v]) => { const nk = c(k); A[nk] = Math.max(A[nk] || 0, v); }); S.mercAvisados = A; }
+  if (mudou) salvar();
+  return mudou;
+}
+migrarIdsMerc();
+try { const c = JSON.parse(localStorage.getItem("rushPoe2Mercado") || "null"); if (c && c.compras) { MERC = c; indexarMerc(MERC); } } catch (e) { MERC = null; }
 async function baixarMercado(manual) {
   try {
     const novo = await buscarMerc(MERC_URL, "a", !!MERC);
     if (novo && novo.compras) {
-      const ant = MERC; MERC = novo;
+      const ant = MERC; MERC = novo; indexarMerc(MERC);
       try { localStorage.setItem("rushPoe2Mercado", JSON.stringify(MERC)); } catch (e) {}
       if (!ant || ant.gerado !== novo.gerado) { MERC_DET = null; avisosMercado(ant); }
     }
     MERC_ERRO = "";
   } catch (e) { MERC_ERRO = "Não consegui baixar os preços agora (" + (e.message || e) + ")."; }
-  if (S.aba === "mercado" && !OV) render();
+  if (S.aba === "mercado" && !OV) renderMerc();
+}
+// redesenha a aba sem perder o que a pessoa está digitando na busca (foco e posição do cursor)
+function renderMerc() {
+  const a = document.activeElement, busca = a && a.id === "mercBusca", ini = busca ? a.selectionStart : 0, fim = busca ? a.selectionEnd : 0;
+  render();
+  if (busca) { const b = document.getElementById("mercBusca"); if (b) { b.focus(); try { b.setSelectionRange(ini, fim); } catch (e) {} } }
 }
 async function baixarDetalhe() {
   if (MERC_DET || MERC_DET_INDO) return; MERC_DET_INDO = true; MERC_DET_ERRO = "";
-  try { const d = await buscarMerc(MERC_DET_URL, "d", false); if (d && d.it) MERC_DET = d; else if (d) MERC_DET_ERRO = "O histórico veio num formato que eu não conheço."; }
-  catch (e) { MERC_DET_ERRO = "Não consegui baixar o histórico (" + (e.message || e) + ")."; }
+  try {
+    const d = await buscarMerc(MERC_DET_URL, "d", false);
+    if (d && d.it) { const it = {}; Object.entries(d.it).forEach(([k, v]) => { it[idCurto(k)] = v; }); d.it = it; MERC_DET = d; }
+    else if (d) MERC_DET_ERRO = "O histórico veio num formato que eu não conheço.";
+  } catch (e) { MERC_DET_ERRO = "Não consegui baixar o histórico (" + (e.message || e) + ")."; }
   MERC_DET_INDO = false;
-  if (S.aba === "mercado" && !OV) render();
+  if (S.aba === "mercado" && !OV) renderMerc();
 }
 const CARTEIRA = () => (S.carteira = S.carteira || []);
-const OBS = () => (S.mercObs = Array.isArray(S.mercObs) ? S.mercObs : []);
-const MUDO = () => (S.mercMudo = Array.isArray(S.mercMudo) ? S.mercMudo : []);
+// (se alguma lista antiga voltar com id longo, por exemplo vinda da outra janela, é encurtada aqui também)
+const listaIds = (k) => { const l = (S[k] = Array.isArray(S[k]) ? S[k] : []); for (let i = 0; i < l.length; i++) if (/^Metadata\//.test(l[i])) l[i] = idCurto(l[i]); return l; };
+const OBS = () => listaIds("mercObs");
+const MUDO = () => listaIds("mercMudo");
 const custoExtra = () => Math.max(0, Math.min(50, +S.mercCusto || 0));
 const emDiv = () => S.mercMoeda === "div" && MERC && MERC.divinoEx > 0;
 const fmtEx = (p) => { if (!p) return "-"; const d = MERC && MERC.divinoEx; if (d && p >= d * 0.5) return (p / d).toFixed(2) + " Div"; if (p >= 1) return (+p.toPrecision(3)) + " Ex"; return "1 Ex = " + (+(1 / p).toPrecision(3)) + " un."; };
@@ -585,13 +632,20 @@ const mercAtrasado = () => atrasoMerc() > MERC_ATRASO_H;
 const ganhoAj = (g) => (+g || 0) - 2 * custoExtra();
 // compras que aparecem: tira as que, com o custo extra, ficam abaixo de 3%
 const comprasVisiveis = () => (MERC && MERC.compras || []).filter((c) => ganhoAj(c.ganho) >= MERC_GANHO_MIN);
-// todos[id] = [nome, categoria, preço, média 7d, 24h %, volume/dia, líquido, spread, sinal]
+// pausa: o mercado mudou de uma vez (patch, evento) e o robô suspendeu as sugestões de compra até "ate"
+const pausaMerc = () => MERC && MERC.pausa && MERC.pausa.ate && Date.now() < MERC.pausa.ate ? MERC.pausa : null;
+const semCompras = () => mercAtrasado() || !!pausaMerc();
+const dataHora = (ms) => { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return z(d.getHours()) + ":" + z(d.getMinutes()) + " de " + z(d.getDate()) + "/" + z(d.getMonth() + 1); };
+// item do mapa interno (qualquer formato) + a compra/venda sugerida, se houver
 function itemMerc(id) {
-  const t = MERC && MERC.todos && MERC.todos[id], c = MERC && (MERC.compras || []).find((x) => x.id === id), v = MERC && (MERC.vendas || []).find((x) => x.id === id);
+  id = idCurto(id);
+  const t = MERC_IX.map[id], c = MERC_IX.compra[id], v = MERC_IX.venda[id];
   if (!t && !c && !v) return null;
-  const x = t || [];
-  return { id, n: x[0] || (c || v).n, c: x[1] || (c || v).c, p: x[2] || (c || v || {}).p || 0, m7: x[3] || (c || v || {}).m7 || 0, t24: x[4], vol: x[5] != null ? x[5] : (c || v || {}).volDia, liq: x[6], spread: x[7] != null ? x[7] : c && c.spread, sinal: x[8] != null ? x[8] : c ? "c" : v ? "v" : "", compra: c, venda: v };
+  const x = t || {}, cv = c || v || {};
+  return { id, n: x.n || cv.n, c: x.c || cv.c, p: x.p || cv.p || 0, m7: x.m7 || cv.m7 || 0, t24: x.t24, vol: x.vol != null ? x.vol : cv.volDia, liq: x.liq, spread: x.spread != null ? x.spread : c && c.spread,
+    sinal: x.sinal != null ? x.sinal : c ? "c" : v ? "v" : "", porque: x.porque || "", ruido: x.ruido || 0, compra: c, venda: v };
 }
+const tagRuido = (it) => it && it.ruido ? ` <span class="tag" style="border-color:#e08a2e;color:#e8a860" title="O preço deste item pula muito de uma hora para outra: a média e o sinal são menos confiáveis.">dados com ruído</span>` : "";
 const sinalTxt = (s) => s === "c" ? `<span class="ok">compra</span>` : s === "v" ? `<span class="bad">venda</span>` : `<span class="mute">-</span>`;
 const lnk = (id, n) => `<a href="#" class="mlink" data-a="mcItem" data-id="${esc(id)}">${esc(n)}</a>`;
 function sparkSvg(serie, cor) {
@@ -618,7 +672,7 @@ function graficoSvg(serie, hIni, passo, cor, linhas) {
   return g + `<path d="${d}" fill="none" stroke="${cor}" stroke-width="2"/></svg>`;
 }
 function statusCarteira(c) {
-  const t = MERC && MERC.todos && MERC.todos[c.id]; const agora = t ? t[2] : 0;
+  const t = MERC_IX.map[idCurto(c.id)]; const agora = t ? t.p : 0;
   if (!agora) return { agora: 0, var: 0, txt: "sem preço agora", cls: "mute" };
   const v = (agora / c.preco - 1) * 100;
   if (c.alvo && agora >= c.alvo) return { agora, var: v, txt: "Chegou no alvo: hora de vender", cls: "ok" };
@@ -643,7 +697,7 @@ function avisosMercado(ant) {
     const k = c.quando + ":" + st.cls; if (S.avisados[k]) return;
     if (avisarMerc(c.id, st.cls === "ok" ? "alvo" : "limite", "Rush PoE 2 · Mercado", c.n + ": " + st.txt + " (" + fmtEx(st.agora) + ", " + (st.var >= 0 ? "+" : "") + st.var.toFixed(1) + "%)")) S.avisados[k] = Date.now();
   });
-  const comp = mercAtrasado() ? [] : comprasVisiveis();
+  const comp = semCompras() ? [] : comprasVisiveis();
   if (S.avisoTop !== false && comp[0] && comp[0].conf === "alta")
     avisarMerc(comp[0].id, "top", "Rush PoE 2 · Oportunidade", comp[0].n + " está " + ((comp[0].motivo || [])[0] || "abaixo da média") + ". Ganho estimado " + (+ganhoAj(comp[0].ganho).toFixed(1)) + "%.");
   // lista de observação: avisa quando o item ENTRA na lista de compra ou de venda
@@ -672,10 +726,12 @@ function formMercado(aqui) {
 function motivoLista(it) {
   if (it.compra) {
     if (mercAtrasado()) return { cls: "warn", t: "Está na lista de compras, mas os preços estão atrasados: a lista fica escondida até atualizar." };
+    if (pausaMerc()) return { cls: "warn", t: "Estaria na lista de compras, mas o mercado mudou de uma vez e as sugestões de compra estão pausadas até " + dataHora(pausaMerc().ate) + "." };
     if (ganhoAj(it.compra.ganho) < MERC_GANHO_MIN) return { cls: "warn", t: "Estaria na lista de compras, mas com o seu custo extra o ganho fica em " + fmtPct(ganhoAj(it.compra.ganho)) + " (abaixo de " + MERC_GANHO_MIN + "%)." };
     return { cls: "ok", t: "Está na lista de compras: " + (it.compra.motivo || []).join(" · ") };
   }
   if (it.venda) return { cls: "bad", t: "Está na lista de venda: " + (it.venda.motivo || []).join(" · ") };
+  if (it.porque) return { cls: "mute", t: "Fora das listas: " + it.porque + "." };
   if (it.liq === 0) return { cls: "mute", t: "Fora das listas: sem volume suficiente (seria difícil revender)." };
   if (!it.p || !it.m7) return { cls: "mute", t: "Fora das listas: ainda sem histórico para comparar com a média." };
   const d = (it.p / it.m7 - 1) * 100;
@@ -695,37 +751,69 @@ function painelItem() {
   else if (MERC_DET_ERRO) graf = `<p class="bad">${esc(MERC_DET_ERRO)}</p><button class="btn" data-a="mcDetDeNovo">Tentar de novo</button>`;
   else if (!det) graf = `<p class="mute">O robô ainda não tem histórico deste item.</p>`;
   else if (emDiv()) graf = det.dv && det.dv.some((v) => v > 0) ? graficoSvg(det.dv, MERC_DET.hIni, MERC_DET.passo || 6, "#5aa0e6", []) : `<p class="mute">Sem histórico em Divinos para este item. Mude para Exaltados para ver o gráfico.</p>`;
-  else graf = graficoSvg(det.p || [], MERC_DET.hIni, MERC_DET.passo || 6, "#d6a64a", [{ v: it.m7, cor: "#b3a68c", t: "média 7 dias" }].concat(it.compra && !mercAtrasado() ? [{ v: it.compra.alvo, cor: "#5fb36a", t: "alvo" }, { v: it.compra.stop, cor: "#d0473a", t: "limite" }] : []));
+  else graf = graficoSvg(det.p || [], MERC_DET.hIni, MERC_DET.passo || 6, "#d6a64a", [{ v: it.m7, cor: "#b3a68c", t: "média 7 dias" }].concat(it.compra && !semCompras() ? [{ v: it.compra.alvo, cor: "#5fb36a", t: "alvo" }, { v: it.compra.stop, cor: "#d0473a", t: "limite" }] : []));
   const pd = det && det.padrao;
-  return `<div class="painel" id="mercDet" style="border-color:var(--gold)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>${esc(it.n)} <span class="tag">${esc(it.c || "")}</span></h2><button class="btn" data-a="mcFechar">Fechar ✕</button></div>
+  return `<div class="painel" id="mercDet" style="border-color:var(--gold)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>${esc(it.n)} <span class="tag">${esc(it.c || "")}</span>${tagRuido(it)}</h2><button class="btn" data-a="mcFechar">Fechar ✕</button></div>
     <div class="chips"><span class="chip">Agora <b>${fmtP(it.p, it.compra ? it.compra.pDiv : it.venda ? it.venda.pDiv : null)}</b></span><span class="chip">Média 7 dias <b>${fmtP(it.m7)}</b></span><span class="chip">24 h <b>${fmtPct(it.t24, true)}</b></span>
       <span class="chip">Liquidez <b>${it.liq === 1 ? "boa" : it.liq === 0 ? "pouca" : "-"}</b>${it.vol ? " · ~" + fmtP(it.vol) + "/dia" : ""}</span><span class="chip">Custo de compra e venda <b>${it.spread != null ? fmtPct(it.spread) : "-"}</b></span><span class="chip">Sinal ${sinalTxt(it.sinal)}</span></div>
     <p class="${ml.cls}" style="margin:8px 0">${esc(ml.t)}</p>
+    ${it.ruido ? `<p class="warn" style="margin:4px 0 8px">Dados com ruído: o preço deste item pula muito de uma hora para outra, então a média e o sinal são menos confiáveis${it.porque ? " (" + esc(it.porque) + ")" : ""}. Confira o preço no jogo antes de negociar.</p>` : ""}
     <h3>Últimos 14 dias${emDiv() ? " (em Divinos)" : ""}</h3>${graf}
     ${pd ? `<p>Costuma estar mais barato por volta das <b>${horaLocal(pd.barata)}h</b> e mais caro por volta das <b>${horaLocal(pd.cara)}h</b> (hora de Brasília)${pd.amp ? `, com diferença típica de ${fmtPct(pd.amp)}` : ""}.</p>` : det && MERC_DET ? `<p class="mute">Ainda não dá para dizer o melhor horário do dia (precisa de 7 dias de dados).</p>` : ""}
     <div style="margin-top:8px"><button class="btn ${obs ? "on" : ""}" data-a="mcObs" data-id="${esc(it.id)}">${obs ? "Parar de observar" : "Observar"}</button> <button class="btn" data-a="mcComprei" data-id="${esc(it.id)}" data-onde="det">Comprei</button> <button class="btn ${mudo ? "on" : ""}" data-a="mcMudo" data-id="${esc(it.id)}">${mudo ? "Voltar a avisar deste item" : "Silenciar avisos deste item"}</button></div>
     ${formMercado("det")}
     <p class="mute">"Observar" avisa (notificação do Windows) quando o item entrar na lista de compra ou de venda. O mesmo aviso não se repete antes de 6 horas.</p></div>`;
 }
+const MERC_RES = { alvo: ["ok", "bateu o alvo"], limite: ["bad", "caiu até o limite"], expirou: ["mute", "expirou (72 h)"], aberto: ["warn", "em aberto"] };
+const clsTaxa = (t) => t >= 70 ? "ok" : t >= 55 ? "warn" : "bad";
+// % com o custo extra da pessoa (entra na compra e na venda)
+const pctAj = (v, sinal) => v == null || isNaN(v) ? "-" : fmtPct(v - 2 * custoExtra(), sinal);
+const clsPct = (v) => v == null || isNaN(v) ? "" : v - 2 * custoExtra() >= 0 ? "ok" : "bad";
+function tabelaRecentes(lista, titulo) {
+  if (!(lista || []).length) return "";
+  const comConf = lista.some((r) => r.conf);
+  return `<details style="margin-top:6px"><summary>${esc(titulo)}</summary><table><tr><th>Quando</th><th>Item</th><th>Preço</th><th>Alvo / limite</th>${comConf ? "<th>Confiança</th>" : ""}<th>Resultado</th><th>Variação</th></tr>${lista.map((r) => { const x = MERC_RES[r.res] || ["mute", r.res || "-"]; return `<tr><td>${r.h ? new Date(r.h).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-"}</td><td>${esc(r.n)}</td><td>${fmtEx(r.p)}</td><td>${fmtEx(r.alvo)} / ${fmtEx(r.stop)}</td>${comConf ? `<td class="${r.conf === "alta" ? "ok" : r.conf === "média" ? "warn" : "mute"}">${esc(r.conf || "-")}</td>` : ""}<td class="${x[0]}">${x[1]}</td><td class="${r.var >= 0 ? "ok" : "bad"}">${fmtPct(r.var, true)}</td></tr>`; }).join("")}</table></details>`;
+}
 function painelPlacar() {
   const pl = MERC.placar; if (!pl) return "";
-  const fech = (pl.acertos || 0) + (pl.erros || 0) + (pl.expirados || 0), ce = custoExtra();
-  const gm = pl.ganhoMedio != null ? pl.ganhoMedio - 2 * ce : null;
-  const res = { alvo: ["ok", "bateu o alvo"], limite: ["bad", "caiu até o limite"], expirou: ["mute", "expirou (72 h)"], aberto: ["warn", "em aberto"] };
-  const pc = pl.porConf || {};
+  const fech = (pl.acertos || 0) + (pl.erros || 0) + (pl.expirados || 0), ce = custoExtra(), gm = pl.ganhoMedio;
+  const pc = pl.porConf || {}, rg = MERC.regra, vd = pl.vendas, faixa = pl.mediana != null;
+  const nomeGrupo = (k) => { const [o, v] = k.split("|"); return ({ calmo: "preço calmo", medio: "preço oscilando", agitado: "preço agitado" }[o] || o) + ", " + ({ pouco: "pouco volume", bom: "volume bom", muito: "muito volume" }[v] || v); };
+  const grupos = pl.grupos && Object.keys(pl.grupos).length ? `<table style="margin-top:6px"><tr><th>Tipo de item</th><th>Sugestões fechadas</th><th>Bateram o alvo</th><th>Ganho médio</th></tr>${Object.entries(pl.grupos).sort((x, y) => y[1].n - x[1].n).map(([k, g]) => `<tr><td>${nomeGrupo(k)}</td><td>${g.n}</td><td class="${clsTaxa(g.taxa)}">${fmtPct(g.taxa)}</td><td class="${clsPct(g.media)}">${pctAj(g.media, true)}</td></tr>`).join("")}</table>` : "";
+  const confs = ["alta", "média", "baixa"].filter((k) => pc[k]), temGm = confs.some((k) => pc[k].ganhoMedio != null);
+  const tConf = confs.length ? `<table style="margin-top:8px"><tr><th>Confiança</th><th>Sugestões</th><th>Acertos</th><th>Taxa</th>${temGm ? "<th>Ganho médio</th>" : ""}</tr>${confs.map((k) => `<tr><td class="${k === "alta" ? "ok" : k === "média" ? "warn" : "mute"}">${k}</td><td>${pc[k].total || 0}</td><td>${pc[k].acertos || 0}</td><td>${pc[k].taxa != null ? fmtPct(pc[k].taxa) : "-"}</td>${temGm ? `<td class="${clsPct(pc[k].ganhoMedio)}">${pctAj(pc[k].ganhoMedio, true)}</td>` : ""}</tr>`).join("")}</table>` : "";
   return `<div class="painel"><h2>🎯 Placar de acertos</h2>
     <p class="mute">Teste das regras no passado: cada compra que o robô teria sugerido nas últimas ${pl.horas || "-"} h foi conferida nas horas seguintes. Mostra se as regras funcionaram até aqui, não é garantia do futuro.</p>
+    ${faixa ? `<p class="mute" style="margin-top:-4px">O teste agora é realista: a compra é feita pelo preço das horas seguintes à sugestão (não pelo preço exato do momento), e a confiança de cada sugestão só usa o que já tinha acontecido antes dela.</p>` : ""}
+    ${rg && rg.descricao ? `<p style="margin:6px 0">Regra em uso (escolhida automaticamente pelo teste): <b>${esc(rg.descricao)}</b>${rg.teste ? ` — no período de teste: ganho médio <b class="${clsPct(rg.teste.ganho)}">${pctAj(rg.teste.ganho, true)}</b>, ${fmtPct(rg.teste.taxa)} acertos em ${rg.teste.n || 0} sugestões` : ""}</p>` : ""}
     <div class="chips"><span class="chip">Acertos <b>${pl.taxa != null ? fmtPct(pl.taxa) : "-"}</b> dos fechados</span><span class="chip ok">✔ ${pl.acertos || 0} bateram o alvo</span><span class="chip bad">✘ ${pl.erros || 0} caíram até o limite</span><span class="chip">${pl.expirados || 0} expiraram</span>${pl.abertos ? `<span class="chip">${pl.abertos} em aberto</span>` : ""}
-      <span class="chip">Ganho médio por sugestão <b class="${gm >= 0 ? "ok" : "bad"}">${gm != null ? fmtPct(gm, true) : "-"}</b>${ce ? " (com seu custo extra)" : ""}</span></div>
-    ${pl.grupos && Object.keys(pl.grupos).length ? `<table style="margin-top:8px"><tr><th>Tipo de item</th><th>Sugestões fechadas</th><th>Bateram o alvo</th><th>Ganho médio</th></tr>${Object.entries(pl.grupos).sort((x, y) => y[1].n - x[1].n).map(([k, g]) => { const [o, v] = k.split("|"); const nome = ({ calmo: "preço calmo", medio: "preço oscilando", agitado: "preço agitado" }[o] || o) + ", " + ({ pouco: "pouco volume", bom: "volume bom", muito: "muito volume" }[v] || v); return `<tr><td>${nome}</td><td>${g.n}</td><td class="${g.taxa >= 70 ? "ok" : g.taxa >= 55 ? "warn" : "bad"}">${fmtPct(g.taxa)}</td><td class="${g.media - 2 * ce >= 0 ? "ok" : "bad"}">${fmtPct(g.media - 2 * ce, true)}</td></tr>`; }).join("")}</table><p class="mute">A confiança de cada compra nova vem daqui: itens do mesmo tipo que acertaram mais no passado ganham confiança maior.</p>` : Object.keys(pc).length ? `<table style="margin-top:8px"><tr><th>Confiança</th><th>Sugestões</th><th>Acertos</th><th>Taxa</th></tr>${["alta", "média", "baixa"].filter((k) => pc[k]).map((k) => `<tr><td class="${k === "alta" ? "ok" : k === "média" ? "warn" : "mute"}">${k}</td><td>${pc[k].total || 0}</td><td>${pc[k].acertos || 0}</td><td>${pc[k].taxa != null ? fmtPct(pc[k].taxa) : "-"}</td></tr>`).join("")}</table>` : ""}
+      <span class="chip">Ganho médio por sugestão <b class="${clsPct(gm)}">${pctAj(gm, true)}</b>${ce ? " (com seu custo extra)" : ""}</span>
+      ${faixa ? `<span class="chip">Mediana <b class="${clsPct(pl.mediana)}">${pctAj(pl.mediana, true)}</b></span>` : ""}${pl.p10 != null ? `<span class="chip">Pior 10% <b class="${clsPct(pl.p10)}">${pctAj(pl.p10, true)}</b></span>` : ""}${pl.p90 != null ? `<span class="chip">Melhor 10% <b class="${clsPct(pl.p90)}">${pctAj(pl.p90, true)}</b></span>` : ""}</div>
+    ${faixa ? `<p class="mute" style="margin:6px 0 0">Metade das sugestões ficou acima de ${pctAj(pl.mediana, true)}${pl.p10 != null && pl.p90 != null ? `; as 10% piores ficaram em ${pctAj(pl.p10, true)} ou menos e as 10% melhores em ${pctAj(pl.p90, true)} ou mais` : ""}.</p>` : ""}
+    ${vd && vd.total ? `<p style="margin:6px 0 0">Sinais de venda: <b class="${clsTaxa(vd.taxa)}">${fmtPct(vd.taxa)} acertaram</b> — o preço caiu depois <span class="mute">(${vd.certas || 0} de ${vd.total} sinais testados${vd.media != null ? `; em média o preço ${vd.media >= 0 ? "caiu " + fmtPct(vd.media) : "subiu " + fmtPct(-vd.media)} nas 48 h seguintes` : ""})</span></p>` : ""}
+    ${faixa ? tConf + (grupos ? `<details style="margin-top:6px"><summary>Por tipo de item</summary>${grupos}<p class="mute">A confiança de cada compra nova vem daqui: itens do mesmo tipo que acertaram mais no passado ganham confiança maior.</p></details>` : "")
+      : grupos ? grupos + `<p class="mute">A confiança de cada compra nova vem daqui: itens do mesmo tipo que acertaram mais no passado ganham confiança maior.</p>` : tConf}
     ${fech < 10 ? `<p class="warn">Ainda são poucas sugestões fechadas (${fech}): o placar ainda não diz muito.</p>` : ""}
-    ${(pl.recentes || []).length ? `<details style="margin-top:6px"><summary>Últimas ${pl.recentes.length} sugestões testadas</summary><table><tr><th>Quando</th><th>Item</th><th>Preço</th><th>Alvo / limite</th><th>Resultado</th><th>Variação</th></tr>${pl.recentes.map((r) => { const x = res[r.res] || ["mute", r.res || "-"]; return `<tr><td>${r.h ? new Date(r.h).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-"}</td><td>${esc(r.n)}</td><td>${fmtEx(r.p)}</td><td>${fmtEx(r.alvo)} / ${fmtEx(r.stop)}</td><td class="${x[0]}">${x[1]}</td><td class="${r.var >= 0 ? "ok" : "bad"}">${fmtPct(r.var, true)}</td></tr>`; }).join("")}</table></details>` : ""}</div>`;
+    ${tabelaRecentes(pl.recentes, "Últimas " + (pl.recentes || []).length + " sugestões testadas")}</div>`;
+}
+// placar ao vivo: o que o robô publicou de verdade, conferido depois
+function painelAoVivo() {
+  const av = MERC.aoVivo; if (!av) return "";
+  const fech = (av.acertos || 0) + (av.erros || 0) + (av.expirados || 0), ce = custoExtra();
+  return `<div class="painel"><h2>📡 Placar ao vivo (sugestões publicadas de verdade)</h2>
+    <p class="mute">Cada compra que apareceu nesta lista${av.desde ? " desde " + new Date(av.desde).toLocaleDateString("pt-BR") : ""} é conferida nas horas seguintes, sem olhar para trás. É o placar que mais vale.</p>
+    ${(av.total || 0) < 10 ? `<p class="warn">Ainda está começando: só ${av.total || 0} sugestão(ões) publicada(s) até agora. Espere juntar pelo menos 10 antes de confiar neste número.</p>` : ""}
+    <div class="chips"><span class="chip">Acertos <b>${av.taxa != null ? fmtPct(av.taxa) : "-"}</b> dos fechados</span><span class="chip ok">✔ ${av.acertos || 0} bateram o alvo</span><span class="chip bad">✘ ${av.erros || 0} caíram até o limite</span><span class="chip">${av.expirados || 0} expiraram</span><span class="chip">${av.abertos || 0} em aberto</span>
+      <span class="chip">Ganho médio <b class="${clsPct(av.ganhoMedio)}">${pctAj(av.ganhoMedio, true)}</b>${ce ? " (com seu custo extra)" : ""}</span>${av.mediana != null ? `<span class="chip">Mediana <b class="${clsPct(av.mediana)}">${pctAj(av.mediana, true)}</b></span>` : ""}</div>
+    ${fech && (av.total || 0) >= 10 && fech < 10 ? `<p class="warn">Só ${fech} já fecharam: o número ainda muda bastante.</p>` : ""}
+    ${tabelaRecentes(av.recentes, "Últimas " + (av.recentes || []).length + " sugestões publicadas")}</div>`;
 }
 function resultadosBusca() {
   const q = sa(MERC_BUSCA); if (!q) return `<p class="mute">Digite parte do nome (em inglês, como no jogo) para ver qualquer item da Casa de Câmbio.</p>`;
-  const lista = Object.keys(MERC.todos || {}).map(itemMerc).filter((it) => it && sa(it.n).includes(q) && (MERC_FILTRO === "Tudo" || it.c === MERC_FILTRO)).sort((a, b) => (b.vol || 0) - (a.vol || 0));
+  // filtra no mapa interno (nome já normalizado) e só monta o item completo para as linhas mostradas
+  const lista = MERC_IX.lista.filter((x) => x.s.includes(q) && (MERC_FILTRO === "Tudo" || x.c === MERC_FILTRO)).sort((a, b) => (b.vol || 0) - (a.vol || 0));
   if (!lista.length) return `<p class="mute">Nenhum item com esse nome${MERC_FILTRO !== "Tudo" ? " nesta categoria" : ""}.</p>`;
-  return `<table><tr><th>Item</th><th>Categoria</th><th>Preço</th><th>Média 7 dias</th><th>24 h</th><th>Volume/dia</th><th>Sinal</th></tr>${lista.slice(0, 50).map((it) => `<tr class="mrow" data-a="mcItem" data-id="${esc(it.id)}"><td><b>${esc(it.n)}</b></td><td class="mute">${esc(it.c || "")}</td><td>${fmtP(it.p)}</td><td>${fmtP(it.m7)}</td><td class="${it.t24 >= 0 ? "ok" : "bad"}">${fmtPct(it.t24, true)}</td><td>${it.vol ? fmtP(it.vol) : "-"}${it.liq === 0 ? ` <span class="mute">(pouco)</span>` : ""}</td><td>${sinalTxt(it.sinal)}</td></tr>`).join("")}</table>${lista.length > 50 ? `<p class="mute">Mostrando 50 de ${lista.length}. Digite mais letras para achar o seu.</p>` : ""}`;
+  return `<table><tr><th>Item</th><th>Categoria</th><th>Preço</th><th>Média 7 dias</th><th>24 h</th><th>Volume/dia</th><th>Sinal</th></tr>${lista.slice(0, 50).map((x) => itemMerc(x.id)).map((it) => `<tr class="mrow" data-a="mcItem" data-id="${esc(it.id)}"><td><b>${esc(it.n)}</b>${tagRuido(it)}</td><td class="mute">${esc(it.c || "")}</td><td>${fmtP(it.p)}</td><td>${fmtP(it.m7)}</td><td class="${it.t24 >= 0 ? "ok" : "bad"}">${fmtPct(it.t24, true)}</td><td>${it.vol ? fmtP(it.vol) : "-"}${it.liq === 0 ? ` <span class="mute">(pouco)</span>` : ""}</td><td>${sinalTxt(it.sinal)}</td></tr>`).join("")}</table>${lista.length > 50 ? `<p class="mute">Mostrando 50 de ${lista.length}. Digite mais letras para achar o seu.</p>` : ""}`;
 }
 TELAS.mercado = () => {
   let h = `<div class="painel"><h2>Mercado: o que vale comprar agora</h2>
@@ -733,7 +821,8 @@ TELAS.mercado = () => {
     <p class="warn">Não é garantia: é leitura de tendência. Patches, streamers e o fim da liga mudam tudo. Use só o que pode perder. A compra e a venda são sempre feitas por você, no jogo: nunca use programa que negocia sozinho (dá banimento).</p>`;
   if (!MERC) return h + `<p>${MERC_ERRO ? esc(MERC_ERRO) : "Baixando os preços..."}</p><button class="btn" data-a="mercAtual">Tentar de novo</button></div>`;
   const idade = atrasoMerc(), idadeR = Math.round(idade), atrasado = idade > MERC_ATRASO_H, robo = MERC.robo || {};
-  const parado = horasDesde(robo.ultimaRodada || MERC.gerado), ce = custoExtra();
+  const parado = horasDesde(robo.ultimaRodada || MERC.gerado), ce = custoExtra(), pausa = pausaMerc();
+  if (MERC.placar && MERC.placar.aviso) h += `<div class="aviso bad"><b>⚠ ${esc(MERC.placar.aviso)}</b></div>`;
   h += `<div class="chips"><span class="chip">Liga <b>${esc(MERC.liga || "-")}</b></span><span class="chip">1 Divino = <b>${MERC.divinoEx || "-"} Ex</b></span><span class="chip">Dados de ${idadeR <= 1 ? "agora há pouco" : "há " + idadeR + " h"}</span><span class="chip">Histórico: <b>${Math.round((MERC.horasHistorico || 0) / 24 * 10) / 10} dias</b></span> <button class="btn" data-a="mercAtual">Atualizar</button></div>
     ${MERC.exPorDia != null ? `<p style="margin:8px 0 0">Exaltado vs Divino: <b class="${MERC.exPorDia < 0 ? "bad" : "ok"}">${fmtPct(MERC.exPorDia, true)} por dia</b> <span class="mute">· ${MERC.exPorDia < 0 ? "o Exaltado está perdendo valor frente ao Divino: lucro guardado em Exaltados encolhe, troque por Divinos o que não for usar." : "o Exaltado está firme frente ao Divino: guardar em Exaltados não está custando valor."}</span></p>` : ""}
     <div class="chips" style="margin-top:8px;align-items:center"><span class="mute">Mostrar preços em</span><button class="btn ${emDiv() ? "" : "on"}" data-a="mcMoeda" data-v="ex">Exaltados</button><button class="btn ${emDiv() ? "on" : ""}" data-a="mcMoeda" data-v="div" ${MERC.divinoEx ? "" : "disabled"}>Divinos</button>
@@ -744,17 +833,18 @@ TELAS.mercado = () => {
     ${parado > MERC_PARADO_H ? `<div class="aviso bad">Robô parado há ${Math.round(parado)} h (o GitHub pode estar atrasado ou a API da GGG mudou).</div>` : ""}
     ${MERC_ERRO ? `<p class="bad">${esc(MERC_ERRO)}</p>` : ""}</div>`;
   if (MERC_ITEM) h += painelItem();
-  h += painelPlacar();
-  const cats = ["Tudo", ...new Set(Object.values(MERC.todos || {}).map((x) => x[1]).concat((MERC.compras || []).concat(MERC.vendas || []).map((x) => x.c)).filter(Boolean))];
+  h += painelPlacar() + painelAoVivo();
+  const cats = ["Tudo", ...MERC_IX.cats];
   h += `<div class="chips" style="margin-bottom:10px">${cats.map((c) => `<button class="btn ${MERC_FILTRO === c ? "on" : ""}" data-a="mercCat" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
   const fl = (x) => MERC_FILTRO === "Tudo" || x.c === MERC_FILTRO;
   const notaAtraso = atrasado ? `<p class="warn">Atenção: estes preços também estão atrasados há ${idadeR} h. Confira o preço no jogo antes de vender.</p>` : "";
   if (atrasado) h += `<div class="painel"><h2>🟢 Melhores compras agora</h2><p class="bad">Lista escondida: os preços estão atrasados há ${idadeR} h. Comprar por preço velho é o jeito mais fácil de perder.</p></div>`;
+  else if (pausa) h += `<div class="painel"><h2>🟢 Melhores compras agora</h2><div class="aviso lar"><b>Mercado mudou de uma vez${pausa.motivo ? " (" + esc(pausa.motivo) + ")" : ""}. Sem sugestões de compra até ${dataHora(pausa.ate)}.</b><div class="mute">Depois de uma mudança grande (patch, evento) a média dos últimos dias deixa de valer: o robô espera o preço se acomodar antes de sugerir de novo.</div></div></div>`;
   else {
     const todasC = (MERC.compras || []).filter(fl), comp = todasC.filter((c) => ganhoAj(c.ganho) >= MERC_GANHO_MIN), tiradas = todasC.length - comp.length;
     h += `<div class="painel"><h2>🟢 Melhores compras agora</h2>${comp.length ? `<table><tr><th>#</th><th>Item</th><th>Preço</th><th>Média 7 dias</th><th>Vender em</th><th>Ganho est.</th><th>Confiança</th><th>7 dias</th><th></th></tr>
-    ${comp.map((c, i) => { const mot = (c.motivo || []).slice(); if (c.dDiv != null) mot.push(fmtPct(Math.abs(c.dDiv)) + (c.dDiv >= 0 ? " abaixo" : " acima") + " da média medido em Divinos"); return `<tr><td>${i + 1}</td><td><b>${lnk(c.id, c.n)}</b><div class="mute">${esc(c.c)} · ${mot.map(esc).join(" · ")}</div>
-      ${c.qtd ? `<div class="mute">Compre até <b>${c.qtd} un.</b> (≈ ${fmtP(c.qtd * c.p)}) para não mexer no preço</div>` : ""}</td><td>${fmtP(c.p, c.pDiv)}</td><td>${fmtP(c.m7)}</td><td>${fmtP(c.alvo)}<div class="mute">limite: ${fmtP(c.stop)}</div></td>
+    ${comp.map((c, i) => { const mot = (c.motivo || []).slice(); if (c.dDiv != null) mot.push(fmtPct(Math.abs(c.dDiv)) + (c.dDiv >= 0 ? " abaixo" : " acima") + " da média medido em Divinos"); if (c.ruido != null) mot.push("oscila ~" + fmtPct(c.ruido) + " por hora"); return `<tr><td>${i + 1}</td><td><b>${lnk(c.id, c.n)}</b><div class="mute">${esc(c.c)} · ${mot.map(esc).join(" · ")}</div>
+      ${c.qtd ? `<div class="mute">Compre até <b>${c.qtd} un.</b> (≈ ${fmtP(c.qtd * c.p)}) para não mexer no preço</div>` : ""}</td><td>${fmtP(c.p, c.pDiv)}</td><td>${fmtP(c.m7)}</td><td>${fmtP(c.alvo)}${c.alvoPct != null ? ` <span class="ok">(${fmtPct(c.alvoPct, true)})</span>` : ""}<div class="mute">limite: ${fmtP(c.stop)}</div></td>
       <td class="ok"><b>+${+ganhoAj(c.ganho).toFixed(1)}%</b>${c.spread != null ? `<div class="mute">custo de compra e venda: ${fmtPct(c.spread)}</div>` : ""}</td>
       <td class="${c.conf === "alta" ? "ok" : c.conf === "média" ? "warn" : "mute"}">${esc(c.conf || "-")}</td><td>${sparkSvg(c.serie, "#5fb36a")}</td><td><button class="btn" data-a="mcComprei" data-id="${esc(c.id)}" data-onde="lista">Comprei</button></td></tr>`; }).join("")}</table>
     ${formMercado("lista")}
@@ -765,7 +855,7 @@ TELAS.mercado = () => {
   h += `<div class="painel"><h2>🔴 Caros agora (bom para vender se você tiver)</h2>${notaAtraso}${ven.length ? `<table><tr><th>Item</th><th>Preço</th><th>Média 7 dias</th><th>Acima da média</th><th>7 dias</th></tr>${ven.map((v) => `<tr><td><b>${lnk(v.id, v.n)}</b><div class="mute">${esc(v.c)} · ${(v.motivo || []).map(esc).join(" · ")}</div></td><td>${fmtP(v.p, v.pDiv)}</td><td>${fmtP(v.m7)}</td><td class="bad">+${v.premio}%</td><td>${sparkSvg(v.serie, "#d0473a")}</td></tr>`).join("")}</table>` : `<p class="mute">Nada muito acima da média agora.</p>`}</div>`;
   h += `<div class="painel"><h2>🔎 Procurar qualquer item</h2><input type="text" id="mercBusca" data-a="mcBusca" placeholder="Ex.: divine, essence, omen, rune..." value="${esc(MERC_BUSCA)}" autocomplete="off"><div id="mercBuscaRes" style="margin-top:8px">${resultadosBusca()}</div></div>`;
   const obs = OBS();
-  h += `<div class="painel"><h2>👁 Lista de observação</h2>${obs.length ? `<table><tr><th>Item</th><th>Preço</th><th>Média 7 dias</th><th>24 h</th><th>Sinal</th><th></th></tr>${obs.map((id) => { const it = itemMerc(id); return it ? `<tr><td><b>${lnk(id, it.n)}</b>${MUDO().includes(id) ? ` <span class="tag">silenciado</span>` : ""}<div class="mute">${esc(it.c || "")}</div></td><td>${fmtP(it.p)}</td><td>${fmtP(it.m7)}</td><td class="${it.t24 >= 0 ? "ok" : "bad"}">${fmtPct(it.t24, true)}</td><td>${sinalTxt(atrasado && it.sinal === "c" ? "" : it.sinal)}</td><td><button class="btn" data-a="mcObs" data-id="${esc(id)}">Parar de observar</button></td></tr>` : `<tr><td colspan="5" class="mute">Item sem dados agora</td><td><button class="btn" data-a="mcObs" data-id="${esc(id)}">Parar de observar</button></td></tr>`; }).join("")}</table>` : `<p class="mute">Abra um item (clique no nome) e clique em <b>Observar</b>: o Rush avisa quando ele entrar na lista de compra ou de venda.</p>`}</div>`;
+  h += `<div class="painel"><h2>👁 Lista de observação</h2>${obs.length ? `<table><tr><th>Item</th><th>Preço</th><th>Média 7 dias</th><th>24 h</th><th>Sinal</th><th></th></tr>${obs.map((id) => { const it = itemMerc(id); return it ? `<tr><td><b>${lnk(id, it.n)}</b>${tagRuido(it)}${MUDO().includes(id) ? ` <span class="tag">silenciado</span>` : ""}<div class="mute">${esc(it.c || "")}</div></td><td>${fmtP(it.p)}</td><td>${fmtP(it.m7)}</td><td class="${it.t24 >= 0 ? "ok" : "bad"}">${fmtPct(it.t24, true)}</td><td>${sinalTxt(semCompras() && it.sinal === "c" ? "" : it.sinal)}</td><td><button class="btn" data-a="mcObs" data-id="${esc(id)}">Parar de observar</button></td></tr>` : `<tr><td colspan="5" class="mute">Item sem dados agora</td><td><button class="btn" data-a="mcObs" data-id="${esc(id)}">Parar de observar</button></td></tr>`; }).join("")}</table>` : `<p class="mute">Abra um item (clique no nome) e clique em <b>Observar</b>: o Rush avisa quando ele entrar na lista de compra ou de venda.</p>`}</div>`;
   const cart = CARTEIRA();
   h += `<div class="painel"><h2>💼 Minha carteira</h2>${notaAtraso}${formMercado("cart")}${cart.length ? `<table><tr><th>Item</th><th>Comprei</th><th>Agora</th><th>Variação</th><th>O que fazer</th><th></th></tr>${cart.map((c, i) => { const st = statusCarteira(c); return `<tr><td><b>${lnk(c.id, c.n)}</b><div class="mute">${c.qtd} un. · ${new Date(c.quando).toLocaleDateString("pt-BR")}</div></td><td>${fmtP(c.preco)}</td><td>${fmtP(st.agora)}</td><td class="${st.var >= 0 ? "ok" : "bad"}">${st.agora ? (st.var >= 0 ? "+" : "") + st.var.toFixed(1) + "%" : "-"}</td><td class="${st.cls}">${esc(st.txt)}<div class="mute">alvo ${fmtP(c.alvo)} · limite ${fmtP(c.stop)}</div></td><td><button class="btn" data-a="mcVendi" data-i="${i}">Vendi</button></td></tr>`; }).join("")}</table>` : `<p class="mute">Quando comprar algo, clique em <b>Comprei</b> na lista: o Rush avisa (notificação do Windows) quando chegar no alvo ou cair abaixo do limite.</p>`}
     ${S.lucroMercado ? `<p>Resultado das vendas registradas: <b class="${S.lucroMercado >= 0 ? "ok" : "bad"}">${S.lucroMercado >= 0 ? "+" : ""}${(+S.lucroMercado.toPrecision(4))} Ex</b></p>` : ""}
@@ -784,7 +874,7 @@ document.addEventListener("click", (e) => {
   if (a === "mcDetDeNovo") { MERC_DET_ERRO = ""; baixarDetalhe(); render(); }
   if (a === "mcObs") { const l = OBS(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); salvar(); render(); }
   if (a === "mcMudo") { const l = MUDO(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); salvar(); render(); }
-  if (a === "mcMoeda") { S.mercMoeda = el.dataset.v === "div" ? "div" : "ex"; salvar(); render(); }
+  if (a === "mcMoeda") { S.mercMoeda = el.dataset.v === "div" ? "div" : "ex"; salvar(); renderMerc(); }
   if (a === "mcComprei") { MERC_FORM = { tipo: "compra", id, onde: el.dataset.onde || "lista" }; render(); }
   if (a === "mcVendi") { MERC_FORM = { tipo: "venda", i: +el.dataset.i, onde: "cart" }; render(); }
   if (a === "mcOkCompra" && MERC_FORM) {
@@ -806,8 +896,11 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => {
   if (!e.target || e.target.id !== "mercBusca") return;
-  MERC_BUSCA = e.target.value; const r = document.getElementById("mercBuscaRes"); if (r && MERC) r.innerHTML = resultadosBusca();
+  // espera 250 ms sem digitar e só troca a caixa de resultados (o campo de busca não é recriado: foco e cursor ficam)
+  MERC_BUSCA = e.target.value; clearTimeout(MERC_BUSCA_T);
+  MERC_BUSCA_T = setTimeout(() => { const r = document.getElementById("mercBuscaRes"); if (r && MERC) r.innerHTML = resultadosBusca(); }, 250);
 });
+let MERC_BUSCA_T = 0;
 document.addEventListener("change", (e) => {
   if (!e.target || e.target.id !== "mercCusto") return;
   const v = parseFloat(String(e.target.value).replace(",", ".")); S.mercCusto = isNaN(v) ? 0 : Math.max(0, Math.min(50, v)); salvar(); render();

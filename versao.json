@@ -1,13 +1,13 @@
 {
-  "version": "0.10.0",
+  "version": "0.11.0",
   "data": "2027-01-01",
   "notas": [
-    "Mercado: placar de acertos — o robô testa as próprias regras nas horas passadas e mostra quantas sugestões bateram o alvo",
-    "Confiança das compras calibrada pelo que aconteceu com itens parecidos no passado",
-    "Preços também medidos em Divinos, custo real de comprar e vender, quantidade sugerida e custo extra configurável",
-    "Busca de qualquer item com gráfico de 14 dias, horário em que costuma estar mais barato, lista de observação e avisos sem repetição",
-    "Lista de compras escondida quando os preços estão atrasados; aviso quando o robô para",
-    "Venda parcial na carteira"
+    "Mercado: placar realista — compra pelo preço das horas seguintes e saída pelo preço suavizado; mostra mediana e pior/melhor 10%",
+    "Preços suavizados (3 horas) e itens com dados de ruído ficam fora das compras",
+    "O robô testa versões da regra e avisa quando nenhuma dá lucro no período recente",
+    "Confiança calculada só com sugestões que já tinham terminado antes (sem espiar o futuro)",
+    "Teste dos sinais de venda, placar ao vivo das sugestões publicadas e pausa automática quando o mercado muda de uma vez",
+    "Busca mais rápida e arquivo do mercado menor"
   ],
   "exe_minimo": "0.3.1"
 }
