@@ -1,0 +1,44 @@
+name: Robô do Mercado
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mercado
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Pegar os dados anteriores (ramo mercado)
+        run: |
+          git fetch origin mercado --depth=1 && git worktree add mercado-dados origin/mercado || mkdir -p mercado-dados
+          ls -la mercado-dados || true
+
+      - name: Coletar preços e analisar
+        run: node ferramentas/mercado.js mercado-dados
+
+      - name: Publicar (ramo mercado, sempre 1 commit só para o repositório não crescer)
+        run: |
+          cd mercado-dados
+          rm -rf .git
+          git init -q -b mercado
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historico.json atual.json analise.json estado.json
+          git commit -qm "Mercado $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mercado
