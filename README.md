@@ -10,7 +10,7 @@ Assistente da campanha do **Path of Exile 2** (versão 1.0: Atos 1 a 6, sem Inte
 - Ascendência: os 8 pontos, onde ficam a Provação dos Sekhemas e a Provação do Caos e que chave usar
 - Gemas e build: importar do Path of Building do PoE 2 (0.25 ou mais novo) e ver quantos encaixes cada habilidade precisa
 - Filtro de itens: o filtro do NeverSink para PoE 2 (licença MIT) com as regras da sua campanha por cima, gravado direto na pasta do jogo
-- Mercado: assistente de trade com o histórico oficial da Casa de Câmbio (coletado pelo Robô do Mercado no GitHub), ranking de compras e vendas e carteira com avisos
+- Mercado: assistente de trade com o histórico oficial da Casa de Câmbio (coletado pelo Robô do Mercado no GitHub), ranking de compras e vendas e carteira com avisos; placar que testa as regras no passado, busca de qualquer item com gráfico de 14 dias, lista de observação e preços em Exaltados ou Divinos
 - Perfis por personagem (troca sozinho pelo nome no log)
 
 ## Atalhos

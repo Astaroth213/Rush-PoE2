@@ -63,7 +63,9 @@ function analisarEm(hist, agora, nomes, divEm) {
     // custo de comprar e vender: metade da faixa entre a menor e a maior cotação da hora (dado real da GGG);
     // sem esse dado (histórico antigo), usa a oscilação do preço como estimativa
     const fx = base.map((p) => p[4]).filter((v) => v != null);
-    const spread = fx.length >= 3 ? clamp(mediana(fx) * 0.5, 1, 20) : clamp(volat * 0.8, 2, 15);
+    // a menor e a maior cotação da hora incluem trocas extremas, então a faixa só serve como teto do custo
+    const proxy = clamp(volat * 0.8, 2, 15);
+    const spread = fx.length >= 3 ? clamp(Math.min(mediana(fx) * 0.5, proxy + 1), 1, 15) : proxy;
     const spreadReal = fx.length >= 3;
     // o mesmo desconto medido em Divinos (tira o efeito do Exaltado perder valor)
     let dDiv = null;
@@ -84,7 +86,6 @@ function analisarEm(hist, agora, nomes, divEm) {
       const nota = ganho * 1.2 + Math.min(20, Math.log10(i.volDia + 1) * 6) + (i.t6 > 0 ? 6 : 0) - Math.max(0, i.volat - 6) * 1.5 - (i.dias < 3 ? 8 : 0);
       const conf = i.dias >= 4 && i.volDia >= 5000 && i.volat < 8 ? 'alta' : i.dias >= 2 && i.volDia >= 1000 && i.volat < 15 ? 'média' : 'baixa';
       const motivo = [`${r2(i.desconto)}% abaixo da média de 7 dias`, i.t6 > 0 ? 'voltou a subir nas últimas horas' : 'parou de cair', `volume recente ~${Math.round(i.volDia)} Ex`];
-      if (i.dDiv != null) motivo.push(`${r2(i.dDiv)}% abaixo medido em Divinos`);
       if (i.t72 < -2) motivo.push('atenção: tendência de alguns dias ainda é de queda');
       i.sinal = 'c';
       compras.push({ i, id: i.id, n: i.n, c: i.c, p: sig(i.preco), m7: sig(i.media7), alvo: sig(alvo), ganho: r2(ganho), spread: r2(i.spread), stop: sig(i.preco * (1 - Math.max(6, i.volat * 1.5) / 100)), conf, nota: r2(nota), motivo, dDiv: i.dDiv == null ? null : r2(i.dDiv), volDia: Math.round(i.volDia), unid: Math.round(i.unid), qtd: Math.max(1, Math.floor(i.unid * 0.02)) });
@@ -96,6 +97,8 @@ function analisarEm(hist, agora, nomes, divEm) {
   return { itens, compras, vendas };
 }
 
+// grupo de itens parecidos (oscilação × volume): o placar de cada grupo calibra a confiança das sugestões novas
+const grupo = (i) => (i.volat < 8 ? 'calmo' : i.volat < 15 ? 'medio' : 'agitado') + '|' + (i.volDia < 1000 ? 'pouco' : i.volDia < 5000 ? 'bom' : 'muito');
 // PLACAR: roda as regras em horas do passado e confere o que aconteceu depois com cada compra sugerida
 function testarPassado(hist, agora, nomes, divEm) {
   const todas = Object.values(hist.h).map((a) => (a.length ? a[0][0] : Infinity));
@@ -117,11 +120,12 @@ function testarPassado(hist, agora, nomes, divEm) {
         v = (q[1] / p - 1) * 100 - custo;
       }
       if (res === 'aberto' && agora >= fimH) res = 'expirou';
-      recs.push({ n: c.n, h: h * 3600000, p, alvo: c.alvo, stop: c.stop, conf: c.conf, res, var: r2(v) });
+      recs.push({ n: c.n, h: h * 3600000, p, alvo: c.alvo, stop: c.stop, conf: c.conf, res, var: r2(v), g: grupo(c.i) });
     });
   }
   const fechados = recs.filter((r) => r.res !== 'aberto');
   const conta = (lista) => { const f = lista.filter((r) => r.res !== 'aberto'), ac = f.filter((r) => r.res === 'alvo').length; return { total: lista.length, acertos: ac, taxa: f.length ? Math.round(ac / f.length * 100) : null }; };
+  const grupos = {}; fechados.forEach((r) => { const g = grupos[r.g] || (grupos[r.g] = { n: 0, ac: 0, soma: 0 }); g.n++; if (r.res === 'alvo') g.ac++; g.soma += r.var; });
   const porConf = {}; ['alta', 'média', 'baixa'].forEach((k) => { porConf[k] = conta(recs.filter((r) => r.conf === k)); });
   return {
     horas: Math.max(0, agora - primeira - 24), total: recs.length,
@@ -130,7 +134,7 @@ function testarPassado(hist, agora, nomes, divEm) {
     taxa: fechados.length ? Math.round(fechados.filter((r) => r.res === 'alvo').length / fechados.length * 100) : null,
     ganhoMedio: fechados.length ? r2(fechados.reduce((s, r) => s + r.var, 0) / fechados.length) : null,
     aviso: fechados.length >= 30 && (fechados.filter((r) => r.res === 'alvo').length / fechados.length < 0.5 || fechados.reduce((s, r) => s + r.var, 0) / fechados.length < 0) ? 'No teste do passado as regras não estão dando lucro: use só como informação, não como sinal de compra.' : null,
-    porConf, recentes: recs.slice(-20).reverse().map(({ conf, ...r }) => ({ ...r, conf }))
+    porConf, grupos, recentes: recs.slice(-20).reverse().map(({ g, ...r }) => r)
   };
 }
 
@@ -166,6 +170,15 @@ module.exports = (PASTA, robo = {}) => {
   const pDiv = (p) => (divEx ? sig(p / divEx) : null);
   const limpa = (x) => { const { i, ...r } = x; return { ...r, pDiv: pDiv(x.p), serie: serie(i) }; };
   const placar = testarPassado(hist, agora, nomes, divEm);
+  // confiança pelo que aconteceu com sugestões parecidas no passado (quando há 15 ou mais casos fechados no grupo)
+  compras.forEach((c) => {
+    const g = placar.grupos[grupo(c.i)];
+    if (!g || g.n < 15) return;
+    const taxa = g.ac / g.n * 100, media = g.soma / g.n;
+    c.conf = taxa >= 70 && media > 0 ? 'alta' : taxa >= 55 && media > 0 ? 'média' : 'baixa';
+    c.motivo.push(`em ${g.n} sugestões parecidas no passado, ${Math.round(taxa)}% bateram o alvo (média ${r2(media)}%)`);
+  });
+  const gruposPub = {}; Object.entries(placar.grupos).forEach(([k, g]) => { gruposPub[k] = { n: g.n, taxa: Math.round(g.ac / g.n * 100), media: r2(g.soma / g.n) }; }); placar.grupos = gruposPub;
   if (placar.aviso) compras.forEach((c) => { c.conf = 'baixa'; c.motivo.push('placar do passado fraco: confiança rebaixada'); });
 
   const todos = {}; itens.forEach((i) => { todos[i.id] = [i.n, i.c, sig(i.preco), sig(i.media7), r2(i.t24), Math.round(i.volDia), i.liq ? 1 : 0, r2(i.spread), i.sinal || '', i.porque || '']; });

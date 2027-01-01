@@ -1,11 +1,13 @@
 {
-  "version": "0.9.1",
+  "version": "0.10.0",
   "data": "2027-01-01",
   "notas": [
-    "Rota corrigida pelo relatório do seu jogo (pedido #2)",
-    "Nova aba Mercado: assistente de trade que analisa todos os itens da Casa de Câmbio e mostra as melhores compras do momento e o que está caro",
-    "Preços do histórico oficial da Casa de Câmbio da GGG, coletados 1 vez por hora pelo Robô do Mercado no GitHub",
-    "Carteira: registre o que comprou e receba aviso do Windows quando chegar no alvo ou cair abaixo do limite"
+    "Mercado: placar de acertos — o robô testa as próprias regras nas horas passadas e mostra quantas sugestões bateram o alvo",
+    "Confiança das compras calibrada pelo que aconteceu com itens parecidos no passado",
+    "Preços também medidos em Divinos, custo real de comprar e vender, quantidade sugerida e custo extra configurável",
+    "Busca de qualquer item com gráfico de 14 dias, horário em que costuma estar mais barato, lista de observação e avisos sem repetição",
+    "Lista de compras escondida quando os preços estão atrasados; aviso quando o robô para",
+    "Venda parcial na carteira"
   ],
   "exe_minimo": "0.3.1"
 }
