@@ -1,21 +1,50 @@
 name: Robô do Mercado
 
-# Agendamento desligado enquanto o robô está em teste (só roda quando pedido à mão).
+# 1 vez por hora: baixa o resumo oficial da Casa de Câmbio (GGG), guarda 14 dias de histórico
+# e calcula o ranking do assistente de trade. Publica no ramo "mercado" (sempre 1 commit só).
 on:
+  schedule:
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: mercado
+  cancel-in-progress: false
 
 jobs:
-  sonda:
+  coletar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Testar a API oficial da Casa de Câmbio (GGG)
-        run: node ferramentas/mercado_sonda.js
+
+      - name: Pegar os dados anteriores (ramo mercado)
+        run: |
+          mkdir -p mercado-dados
+          if git fetch -q origin mercado --depth=1; then git --work-tree=mercado-dados checkout FETCH_HEAD -- . ; fi
+          ls -la mercado-dados
+
+      - name: Coletar e analisar
+        run: node ferramentas/mercado.js mercado-dados
+
+      - name: Publicar no ramo mercado
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd mercado-dados
+          rm -rf .git
+          git init -q -b mercado
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historico.json analise.json estado.json nomes.json
+          git commit -qm "Mercado $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mercado
