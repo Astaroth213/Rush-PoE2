@@ -1,11 +1,11 @@
 {
-  "version": "0.9.0",
-  "data": "2026-12-30",
+  "version": "0.9.1",
+  "data": "2027-01-01",
   "notas": [
+    "Rota corrigida pelo relatório do seu jogo (pedido #2)",
     "Nova aba Mercado: assistente de trade que analisa todos os itens da Casa de Câmbio e mostra as melhores compras do momento e o que está caro",
     "Preços do histórico oficial da Casa de Câmbio da GGG, coletados 1 vez por hora pelo Robô do Mercado no GitHub",
-    "Carteira: registre o que comprou e receba aviso do Windows quando chegar no alvo ou cair abaixo do limite",
-    "Nada é comprado ou vendido sozinho: as decisões e as trocas são suas, no jogo"
+    "Carteira: registre o que comprou e receba aviso do Windows quando chegar no alvo ou cair abaixo do limite"
   ],
   "exe_minimo": "0.3.1"
 }

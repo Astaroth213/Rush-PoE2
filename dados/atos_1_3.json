@@ -381,7 +381,7 @@
      "id": "G2_4_1",
      "en": "Keth",
      "pt": "Keth",
-     "nivel": 21,
+     "nivel": 25,
      "waypoint": true,
      "opcional": false,
      "passos": [
@@ -399,7 +399,7 @@
      "id": "G2_4_2",
      "en": "The Lost City",
      "pt": "A Cidade Perdida",
-     "nivel": 22,
+     "nivel": 26,
      "waypoint": true,
      "opcional": false,
      "passos": [
@@ -412,7 +412,7 @@
      "id": "G2_4_3",
      "en": "Buried Shrines",
      "pt": "Santuários Enterrados",
-     "nivel": 23,
+     "nivel": 27,
      "waypoint": true,
      "opcional": false,
      "passos": [
@@ -461,7 +461,7 @@
      "id": "G2_6",
      "en": "Valley of the Titans",
      "pt": "Vale dos Titãs",
-     "nivel": 21,
+     "nivel": 26,
      "waypoint": true,
      "opcional": false,
      "passos": [
@@ -476,7 +476,7 @@
      "id": "G2_7",
      "en": "The Titan Grotto",
      "pt": "A Gruta do Titã",
-     "nivel": 22,
+     "nivel": 27,
      "waypoint": true,
      "opcional": false,
      "passos": [
