@@ -215,20 +215,45 @@ function choque(itens, agora) {
   return null;
 }
 
-function padraoHora(a, agora) {
-  const pts = a.filter((p) => p[0] > agora - 14 * 24);
-  if (pts.length < 150 || (agora - pts[0][0]) < 7 * 24 - 2) return null;
-  const grupos = Array.from({ length: 24 }, () => []);
+// perfil do dia: para cada hora (UTC), quanto o preço costuma ficar acima ou abaixo da mediana das 24 h em volta
+function perfilHora(pts) {
+  const g = Array.from({ length: 24 }, () => []);
   let lo = 0, hi = 0;
   pts.forEach((p) => {
     while (lo < pts.length && pts[lo][0] < p[0] - 12) lo++;
     while (hi < pts.length && pts[hi][0] <= p[0] + 12) hi++;
-    const m = mediana(pts.slice(lo, hi).map((q) => q[1])); if (m) grupos[p[0] % 24].push(p[1] / m);
+    const m = mediana(pts.slice(lo, hi).map((q) => q[1])); if (m) g[p[0] % 24].push(p[1] / m);
   });
-  if (grupos.some((g) => g.length < 4)) return null;
-  const med = grupos.map(mediana), mn = Math.min(...med), mx = Math.max(...med), amp = (mx - mn) * 100;
-  if (amp < 3) return null;
-  return { barata: med.indexOf(mn), cara: med.indexOf(mx), amp: r2(amp) };
+  return g.some((x) => x.length < 2) ? null : g.map(mediana);
+}
+// padrão de horário, conferido fora da amostra: as horas barata/cara achadas na 1ª metade dos dias têm que continuar valendo na 2ª metade
+function padraoHora(a, agora) {
+  const pts = a.filter((p) => p[0] > agora - 14 * 24);
+  if (pts.length < 150 || (agora - pts[0][0]) < 7 * 24 - 2) return null;
+  const todo = perfilHora(pts); if (!todo) return null;
+  const meio = pts[0][0] + (agora - pts[0][0]) / 2;
+  const A = perfilHora(pts.filter((p) => p[0] < meio)), B = perfilHora(pts.filter((p) => p[0] >= meio));
+  const mn = Math.min(...todo), mx = Math.max(...todo), amp = (mx - mn) * 100;
+  let teste = null;
+  if (A && B) { const hb = A.indexOf(Math.min(...A)), hc = A.indexOf(Math.max(...A)); teste = (B[hc] / B[hb] - 1) * 100; }
+  const validado = teste != null && teste >= 2 && amp >= 3;
+  return { barata: todo.indexOf(mn), cara: todo.indexOf(mx), amp: r2(amp), teste: teste == null ? null : r2(teste), validado };
+}
+
+// o mercado todo está subindo ou caindo em Exaltados? (mediana dos itens com bom volume)
+function indiceMercado(itens, agora, divEm) {
+  const liq = itens.filter((i) => i.liq && !i.ruidoso);
+  if (liq.length < 30) return null;
+  const mud = (horas) => {
+    const xs = liq.map((i) => { const antes = i.ult.filter((p) => p[0] > agora - horas - 3 && p[0] <= agora - horas + 3); return antes.length >= 2 ? i.preco / medP(antes) - 1 : null; }).filter((v) => v != null);
+    return xs.length >= 20 ? mediana(xs) * 100 : null;
+  };
+  const d24 = mud(24), d72 = mud(72);
+  const emDiv = (d, horas) => { if (d == null || !divEm) return null; const a = divEm(agora - horas), b = divEm(agora); return a && b ? ((1 + d / 100) / (b / a) - 1) * 100 : null; };
+  const base = d72 != null ? d72 : d24;
+  const conselho = base == null ? null : base <= -5 ? 'Os itens estão perdendo valor em Exaltados: venda seus drops logo e guarde o lucro em moeda.'
+    : base >= 5 ? 'Os itens estão ganhando valor: não tenha pressa para vender os drops.' : 'Mercado estável: venda quando for melhor para você, de preferência no horário mais caro do item.';
+  return { d24: d24 == null ? null : r2(d24), d72: d72 == null ? null : r2(d72), d24Div: emDiv(d24, 24) == null ? null : r2(emDiv(d24, 24)), d72Div: emDiv(d72, 72) == null ? null : r2(emDiv(d72, 72)), itens: liq.length, conselho };
 }
 
 module.exports = (PASTA, robo = {}) => {
@@ -282,6 +307,14 @@ module.exports = (PASTA, robo = {}) => {
 
   const dv = (hist.h[DIV] || []).filter((p) => p[0] > agora - 72).map((p) => [p[0], 1 / p[1]]);
   const exPorDia = dv.length >= 6 ? r2(tendencia(suavizar(dv))) : null;
+  const padroes = {}; itens.forEach((i) => { padroes[i.id] = padraoHora(i.a, agora); });
+  // ordem conservadora: o menor entre o padrão dos 14 dias e o resultado no teste, com peso para volume (evita sorte de poucas horas)
+  const nh = (i) => Math.min(padroes[i.id].teste, padroes[i.id].amp) * Math.log10(i.volDia + 10);
+  const valid = itens.filter((i) => i.liq && !i.ruidoso && padroes[i.id] && padroes[i.id].validado);
+  const testes = itens.map((i) => padroes[i.id] && padroes[i.id].teste).filter((v) => v != null);
+  const horarios = { itens: valid.length, testados: testes.length, medianaTeste: testes.length ? r2(mediana(testes)) : null,
+    lista: valid.sort((x, y) => nh(y) - nh(x)).slice(0, 40).map((i) => ({ id: curto(i.id), n: i.n, c: i.c, p: sig(i.preco), cara: padroes[i.id].cara, barata: padroes[i.id].barata, teste: padroes[i.id].teste, volDia: Math.round(i.volDia) })) };
+  const mercado = indiceMercado(itens, agora, divEm);
   const gerado = Date.now();
   const descricao = `comprar a partir de ${P.desconto}% abaixo da média de 7 dias, vender ${P.alvoK === 1 ? 'na volta à média' : 'no caminho de volta à média (' + Math.round(P.alvoK * 100) + '% da distância)'}, limite de ${P.stopK}x a oscilação do item`;
   const out = {
@@ -291,7 +324,7 @@ module.exports = (PASTA, robo = {}) => {
     regra: { ...P, aprovada: bt.aprovada, descricao: (bt.aprovada ? '' : 'nenhuma versão da regra deu lucro no período recente; usando a melhor do começo do período: ') + descricao, teste: bt.teste }, pausa,
     compras: listaCompras,
     vendas: vendas.slice(0, 20).map((x) => ({ id: curto(x.i.id), n: x.i.n, c: x.i.c, p: sig(x.i.preco), pDiv: pDiv(x.i.preco), m7: sig(x.i.media7), premio: r2(x.premio), motivo: [`${r2(x.premio)}% acima da média de 7 dias`, x.i.t6 < 0 ? 'começou a cair' : 'parou de subir'], nota: r2(x.nota), volDia: Math.round(x.i.volDia), serie: serie(x.i) })),
-    placar: bt.placar, aoVivo,
+    placar: bt.placar, aoVivo, mercado, horarios,
     cats: CATS, porques: PORQUES,
     todos: itens.map((i) => [curto(i.id), i.n, CATS.indexOf(i.c), sig(i.preco), sig(i.media7), r2(i.t24), Math.round(i.volDia), i.liq ? 1 : 0, r2(i.spread), i.sinal || '', i.pq, i.ruidoso ? 1 : 0])
   };
@@ -306,10 +339,10 @@ module.exports = (PASTA, robo = {}) => {
       p.push(j.length ? sig(medP(j)) : null);
       d.push(j.length && divEm ? sig(mediana(j.map((q) => { const x = divEm(q[0]); return x ? q[1] / x : null; }))) : null);
     }
-    det.it[curto(i.id)] = { p, dv: d, padrao: padraoHora(i.a, agora), ruido: r2(i.ruido) };
+    det.it[curto(i.id)] = { p, dv: d, padrao: padroes[i.id], ruido: r2(i.ruido) };
   });
   fs.writeFileSync(path.join(PASTA, 'detalhe.json'), JSON.stringify(det));
   console.log('análise v4:', itens.length, 'itens,', compras.length, 'compras,', vendas.length, 'vendas | regra', JSON.stringify(P), 'teste fora da amostra', JSON.stringify(bt.teste),
-    '| placar', bt.placar.total, 'taxa', bt.placar.taxa, '% média', bt.placar.ganhoMedio, '% mediana', bt.placar.mediana, '% | vendas certas', bt.placar.vendas.taxa, '% | ao vivo', sv.total, '| pausa', pausa ? pausa.motivo : 'não');
+    '| placar', bt.placar.total, 'taxa', bt.placar.taxa, '% média', bt.placar.ganhoMedio, '% mediana', bt.placar.mediana, '% | vendas certas', bt.placar.vendas.taxa, '% | ao vivo', sv.total, '| pausa', pausa ? pausa.motivo : 'não', '| mercado', JSON.stringify(mercado), '| horários validados', horarios.itens, 'de', horarios.testados, 'mediana', horarios.medianaTeste, '%');
 };
 module.exports.categoria = categoria;

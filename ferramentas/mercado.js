@@ -125,6 +125,13 @@ function compactar(a, limite) {
       await esperar(PAUSA);
     }
   }
+  // nada novo e publicado há pouco: não publica de novo (o robô roda várias vezes por hora porque o GitHub às vezes pula horários)
+  if (!novas && !passado && est.ultimaPublicacao && Date.now() - est.ultimaPublicacao < 50 * 60000) {
+    fs.writeFileSync(path.join(PASTA, '.pular'), '1');
+    console.log('sem hora nova da GGG; última publicação há', Math.round((Date.now() - est.ultimaPublicacao) / 60000), 'min — nada a publicar');
+    return;
+  }
+  est.ultimaPublicacao = Date.now();
   const hAgora = Math.floor(agoraH / 3600);
   Object.keys(hist.h).forEach((k) => { let a = hist.h[k].filter((p) => p[0] >= hAgora - HORAS_HIST); a = compactar(a, hAgora - ALVO_PASSADO); if (a.length) hist.h[k] = a; else delete hist.h[k]; });
   est.proximo = id; est.rodadas = (est.rodadas || 0) + 1; est.ultimaRodada = Date.now(); est.pedidos = feitas; est.alcancando = alcancando;

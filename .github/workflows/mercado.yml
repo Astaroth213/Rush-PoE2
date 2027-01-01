@@ -1,10 +1,12 @@
 name: Robô do Mercado
 
-# 1 vez por hora: baixa o resumo oficial da Casa de Câmbio (GGG), guarda 14 dias de histórico
+# Várias vezes por hora (publica 1 vez por hora nova): baixa o resumo oficial da Casa de Câmbio (GGG), guarda 14 dias de histórico
 # e calcula o ranking do assistente de trade, o placar (teste das regras no passado) e o detalhe de cada item. Publica no ramo "mercado" (sempre 1 commit só).
 on:
   schedule:
-    - cron: "23 * * * *"
+    # 4 horários por hora: o agendamento do GitHub é "melhor esforço" e às vezes pula horas inteiras.
+    # Quando não há hora nova da GGG, a rodada termina em segundos sem publicar nada.
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -41,6 +43,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           cd mercado-dados
+          if [ -f .pular ]; then echo "nada novo para publicar"; exit 0; fi
           rm -rf .git
           git init -q -b mercado
           git config user.name "github-actions[bot]"
