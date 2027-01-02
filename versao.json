@@ -1,13 +1,11 @@
 {
-  "version": "0.11.0",
+  "version": "0.12.0",
   "data": "2027-01-01",
   "notas": [
-    "Mercado: placar realista — compra pelo preço das horas seguintes e saída pelo preço suavizado; mostra mediana e pior/melhor 10%",
-    "Preços suavizados (3 horas) e itens com dados de ruído ficam fora das compras",
-    "O robô testa versões da regra e avisa quando nenhuma dá lucro no período recente",
-    "Confiança calculada só com sugestões que já tinham terminado antes (sem espiar o futuro)",
-    "Teste dos sinais de venda, placar ao vivo das sugestões publicadas e pausa automática quando o mercado muda de uma vez",
-    "Busca mais rápida e arquivo do mercado menor"
+    "Mercado: novo card \"Vender seus drops\" no topo, com a tendência geral do mercado e o que fazer",
+    "Melhor horário para vender cada item, só os que se confirmaram no teste, com busca e aviso de \"boa hora para vender agora\"",
+    "Enquanto nenhuma regra de compra der lucro no teste, a lista de compras fica escondida (dá para ver mesmo assim) e o Rush não avisa compras",
+    "Robô do Mercado mais pontual: roda várias vezes por hora porque o GitHub às vezes pula horários"
   ],
   "exe_minimo": "0.3.1"
 }
